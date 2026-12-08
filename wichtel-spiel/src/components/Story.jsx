@@ -150,13 +150,13 @@ export default function Story() {
             <h2>{STORY.finalTitle}</h2>
             <p className="label">Die Zauberformel lautet:</p>
             <div className="reveal-box">
-              <LetterTiles text={parts.join('')} size="lg" reveal delay={2.6} />
+              <LetterTiles text={parts.join('')} size={Array.from(parts.join('')).length > 7 ? 'md' : 'lg'} reveal delay={2.6} />
             </div>
             <p className="final-text">{STORY.finalText}</p>
             <button className="btn ghost" onClick={() => setScreen('map')}>Zur Übersicht</button>
           </div>
         </div>
-        <div className="confetti-delayed"><Confetti /></div>
+        <Confetti delay={2} />
       </div>
     );
   }

@@ -17,10 +17,10 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
     const ctx = canvas.getContext('2d');
     let w = 0, h = 0;
     const measure = () => {
-      const r = canvas.getBoundingClientRect();
+      // clientWidth/Height ignorieren CSS-Transforms (z. B. die Einblend-Animation)
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = r.width;
-      h = r.height;
+      w = canvas.clientWidth || window.innerWidth;
+      h = canvas.clientHeight || window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -45,12 +45,19 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
     };
     const inst = game.create(api);
 
-    const onResize = () => { measure(); inst.resize?.(w, h); };
+    const onResize = () => {
+      const pw = w, ph = h;
+      measure();
+      if (w !== pw || h !== ph) inst.resize?.(w, h);
+    };
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(canvas);
 
     const pos = (e) => {
+      // Umrechnung auch dann korrekt, wenn das Canvas gerade skaliert dargestellt wird
       const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
+      return [((e.clientX - r.left) * w) / (r.width || w), ((e.clientY - r.top) * h) / (r.height || h)];
     };
     const down = (e) => { e.preventDefault(); inst.pointer?.(...pos(e), 'down'); };
     const move = (e) => { inst.pointer?.(...pos(e), 'move'); };
@@ -83,6 +90,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       cancelAnimationFrame(raf);
       clearTimeout(endTimer);
       window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       window.removeEventListener('keydown', key);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);

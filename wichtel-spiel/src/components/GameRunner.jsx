@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import GameCanvas from './GameCanvas.jsx';
 
 /** Intro -> Countdown -> Spiel (Vollbild) */
@@ -13,7 +14,9 @@ export default function GameRunner({ game, target, storyText, stage, onFinish, o
     return () => clearTimeout(id);
   }, [phase, count]);
 
-  return (
+  // Direkt in <body> rendern: Animationen der Eltern-Elemente (transform)
+  // würden sonst das Vollbild (position: fixed) auf ihre Größe beschränken.
+  return createPortal(
     <div className={'game-screen ' + (phase === 'play' ? 'playing' : '')}>
       {phase === 'intro' && (
         <div className="card game-intro portal-in">
@@ -40,6 +43,7 @@ export default function GameRunner({ game, target, storyText, stage, onFinish, o
           <GameCanvas game={game} target={target} onEnd={onFinish} onQuit={onCancel} />
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

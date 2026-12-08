@@ -19,7 +19,7 @@ export function LockedTiles({ length, size = 'md' }) {
   return (
     <span className={`tiles tiles-${size}`}>
       {Array.from({ length }, (_, i) => (
-        <span key={i} className="tile locked">❄</span>
+        <span key={i} className="tile locked">✦</span>
       ))}
     </span>
   );

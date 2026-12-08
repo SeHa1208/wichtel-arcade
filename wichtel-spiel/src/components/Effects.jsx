@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 function useCanvasLoop(setup) {
   const ref = useRef(null);
@@ -78,8 +79,8 @@ export function MagicBackground() {
   return <canvas ref={ref} className="bg-canvas" />;
 }
 
-/** Konfetti-Regen für Erfolge */
-export function Confetti() {
+/** Konfetti-Regen für Erfolge; delay in Sekunden */
+export function Confetti({ delay = 0 }) {
   const ref = useCanvasLoop((size) => {
     const [w] = size();
     const colors = ['#ffd84d', '#ffe9a8', '#c77dff', '#9fdcff', '#ff9ee6', '#ffffff'];
@@ -92,7 +93,10 @@ export function Confetti() {
       s: 6 + Math.random() * 6, c: colors[Math.floor(Math.random() * colors.length)],
     });
     const pieces = Array.from({ length: 140 }, () => make(true));
+    let elapsed = 0;
     return (ctx, dt, W, H) => {
+      elapsed += dt;
+      if (elapsed < delay) return;
       for (const p of pieces) {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
@@ -107,5 +111,5 @@ export function Confetti() {
       }
     };
   });
-  return <canvas ref={ref} className="fx-canvas" />;
+  return createPortal(<canvas ref={ref} className="fx-canvas" />, document.body);
 }

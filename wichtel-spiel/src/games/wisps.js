@@ -150,7 +150,7 @@ export default {
         const lr = light.on ? light.r : 30;
         const dg = ctx.createRadialGradient(light.x, light.y, lr * 0.4, light.x, light.y, lr * 3);
         dg.addColorStop(0, 'rgba(2,4,12,0)');
-        dg.addColorStop(1, 'rgba(2,4,12,0.78)');
+        dg.addColorStop(1, 'rgba(2,4,12,0.62)');
         ctx.fillStyle = dg;
         ctx.fillRect(0, 0, W, H);
         // Lichtkegel

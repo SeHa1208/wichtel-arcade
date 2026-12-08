@@ -120,7 +120,7 @@ export default {
           for (let x = 0, i = 0; x < W; i++) {
             const bw = 10 + hash(i + Math.floor((y - off) / 120) * 31) * 14;
             const bh = 55 + hash(i * 3 + 1) * 40;
-            ctx.fillStyle = `rgba(${60 + hash(i) * 80},${30 + hash(i + 2) * 40},${40 + hash(i + 5) * 60},0.35)`;
+            ctx.fillStyle = `rgba(${60 + hash(i) * 80},${30 + hash(i + 2) * 40},${40 + hash(i + 5) * 60},0.18)`;
             ctx.fillRect(x, y + 100 - bh, bw - 2, bh);
             x += bw;
           }
