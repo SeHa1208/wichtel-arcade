@@ -170,16 +170,27 @@ export function drawCandle(ctx, x, y, h, t, seed = 0) {
 }
 
 /** Irrlicht */
-export function drawWisp(ctx, x, y, r, color, t, seed = 0) {
+export function drawWisp(ctx, x, y, r, color, t, seed = 0, face = null) {
   const pulse = 1 + 0.15 * Math.sin(t * 6 + seed);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   glow(ctx, x, y, r * 4 * pulse, color, 0.5);
   glow(ctx, x, y, r * 1.6, color, 0.9);
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.5 * pulse, 0, TAU);
-  ctx.fill();
+  if (face) {
+    ctx.globalCompositeOperation = 'source-over';
+    const fr = r * 2.8 * (1 + 0.05 * Math.sin(t * 6 + seed));
+    ctx.drawImage(face, x - fr, y - fr, fr * 2, fr * 2);
+    ctx.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},0.9)`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, fr, 0, TAU);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.5 * pulse, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -209,7 +220,7 @@ export function drawLantern(ctx, x, y, s, level, t) {
 }
 
 /** Zauberer auf dem Besen, (x,y) = Körpermitte */
-export function drawBroomRider(ctx, x, y, rot, t, blink = false) {
+export function drawBroomRider(ctx, x, y, rot, t, blink = false, face = null) {
   if (blink && Math.floor(t * 14) % 2 === 0) return;
   ctx.save();
   ctx.translate(x, y);
@@ -253,17 +264,39 @@ export function drawBroomRider(ctx, x, y, rot, t, blink = false) {
   ctx.closePath();
   ctx.fill();
   // Kopf
-  ctx.fillStyle = '#f2c3a0';
-  ctx.beginPath();
-  ctx.arc(8, -20, 7, 0, TAU);
-  ctx.fill();
-  // Hut
-  ctx.fillStyle = '#4b2a8a';
-  ctx.beginPath();
-  ctx.moveTo(-2, -24); ctx.lineTo(19, -24); ctx.lineTo(0, -46);
-  ctx.closePath();
-  ctx.fill();
-  drawStar(ctx, 6, -31, 3, 0, '#ffd84d');
+  if (face) {
+    // großer Kopf (Wackelkopf-Stil), Hut sitzt oben drauf
+    ctx.save();
+    ctx.rotate(-rot * 0.6); // Gesicht bleibt eher aufrecht
+    ctx.drawImage(face, 8 - 24, -30 - 24, 48, 48);
+    ctx.strokeStyle = '#2a1650';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(8, -30, 24, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#4b2a8a';
+    ctx.beginPath();
+    ctx.ellipse(8, -51, 24, 5, 0, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-6, -52); ctx.lineTo(22, -52); ctx.lineTo(-2, -86);
+    ctx.closePath();
+    ctx.fill();
+    drawStar(ctx, 6, -63, 4.5, 0, '#ffd84d');
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#f2c3a0';
+    ctx.beginPath();
+    ctx.arc(8, -20, 7, 0, TAU);
+    ctx.fill();
+    // Hut
+    ctx.fillStyle = '#4b2a8a';
+    ctx.beginPath();
+    ctx.moveTo(-2, -24); ctx.lineTo(19, -24); ctx.lineTo(0, -46);
+    ctx.closePath();
+    ctx.fill();
+    drawStar(ctx, 6, -31, 3, 0, '#ffd84d');
+  }
   ctx.restore();
 }
 
@@ -298,10 +331,11 @@ export function drawBat(ctx, x, y, s, t) {
 }
 
 /** Schattenwesen */
-export function drawShade(ctx, x, y, s, t, dissolve = 0) {
+export function drawShade(ctx, x, y, s, t, dissolve = 0, face = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
+  if (face) ctx.scale(1.35, 1.35); // größerer Geist, damit das Gesicht gut zu sehen ist
   ctx.globalAlpha = 1 - dissolve;
   glow(ctx, 0, 0, 70, [120, 40, 200], 0.35);
   ctx.fillStyle = '#120820';
@@ -318,6 +352,19 @@ export function drawShade(ctx, x, y, s, t, dissolve = 0) {
   ctx.strokeStyle = 'rgba(170,90,255,0.6)';
   ctx.lineWidth = 2;
   ctx.stroke();
+  if (face) {
+    // Gesicht im Schatten, leicht wabernd
+    const fr = 24 + Math.sin(t * 4) * 0.8;
+    ctx.drawImage(face, -fr, -12 - fr, fr * 2, fr * 2);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(170,90,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -12, fr, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   // Augen
   ctx.globalCompositeOperation = 'lighter';
   glow(ctx, -10, -10, 12, [255, 60, 90], 0.9);
@@ -329,7 +376,7 @@ export function drawShade(ctx, x, y, s, t, dissolve = 0) {
 }
 
 /** Dunkler Magier mit Kapuze, (x,y) = Kopf */
-export function drawDarkMage(ctx, x, y, s, t, hit = 0, casting = 0) {
+export function drawDarkMage(ctx, x, y, s, t, hit = 0, casting = 0, face = null) {
   ctx.save();
   ctx.translate(x + (hit > 0 ? Math.sin(hit * 60) * 6 : 0), y);
   ctx.scale(s, s);
@@ -346,21 +393,42 @@ export function drawDarkMage(ctx, x, y, s, t, hit = 0, casting = 0) {
   ctx.fill();
   // Kapuze
   ctx.fillStyle = '#1e0f36';
+  ctx.save();
+  if (face) { ctx.translate(0, -6); ctx.scale(1.75, 1.65); } // größere Kapuze für das Gesicht
   ctx.beginPath();
   ctx.moveTo(0, -38);
   ctx.quadraticCurveTo(-26, -20, -20, 12);
   ctx.quadraticCurveTo(0, 18, 20, 12);
   ctx.quadraticCurveTo(26, -20, 0, -38);
   ctx.fill();
-  ctx.fillStyle = '#05020b';
-  ctx.beginPath();
-  ctx.ellipse(0, -2, 13, 14, 0, 0, TAU);
-  ctx.fill();
-  ctx.globalCompositeOperation = 'lighter';
-  const eye = hit > 0 ? [255, 255, 255] : [190, 90, 255];
-  glow(ctx, -5, -4, 9, eye, 0.9);
-  glow(ctx, 5, -4, 9, eye, 0.9);
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+  if (face) {
+    // Gesicht in der Kapuze
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 30, 34, 0, 0, TAU);
+    ctx.clip();
+    ctx.drawImage(face, -35, -43, 70, 70);
+    ctx.restore();
+    ctx.strokeStyle = '#1e0f36';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 30, 34, 0, 0, TAU);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 0, -8, 50, [190, 90, 255], 0.15 + casting * 0.3);
+    ctx.globalCompositeOperation = 'source-over';
+  } else {
+    ctx.fillStyle = '#05020b';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 13, 14, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    const eye = hit > 0 ? [255, 255, 255] : [190, 90, 255];
+    glow(ctx, -5, -4, 9, eye, 0.9);
+    glow(ctx, 5, -4, 9, eye, 0.9);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   // Stab
   ctx.strokeStyle = '#3b2a1a';
   ctx.lineWidth = 4;

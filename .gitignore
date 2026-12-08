@@ -1,2 +1,6 @@
 ﻿# Lokale Claude-/MCP-Konfiguration
 .mcp.json
+
+# Bilder liegen in Supabase Storage (Bucket "arcanum"), nicht im Repo
+wichtel-spiel/public/faces/
+wichtel-spiel/public/gallery/

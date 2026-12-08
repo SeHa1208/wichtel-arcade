@@ -4,6 +4,7 @@ import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, glow, flash
 const CASTLE_SEG = 70, CASTLE_N = 12, CASTLE_W = CASTLE_SEG * CASTLE_N, CASTLE_H = 320, CASTLE_BASE = 230;
 const PINE_SEG = 46, PINE_N = 12, PINE_W = PINE_SEG * PINE_N, PINE_H = 150;
 import { drawBroomRider, drawBat, drawPine } from './draw.js';
+import { face, faceDeck } from './faces.js';
 
 export default {
   id: 'broom',
@@ -18,7 +19,7 @@ export default {
     const motes = new MoteField(25, W, H);
     const sky = new StarSky(80, W, H, 0.8);
     const fx = new Particles();
-    const p = { x: W * 0.28, y: H * 0.45, vy: 0, inv: 0 };
+    const p = { x: W * 0.28, y: H * 0.45, vy: 0, inv: 0, face: faceDeck()() };
     let hold = false, rings = [], bats = [], t = 0, dist = 0, speed = 230, score = 0, lives = 3, over = false;
     let nextRing = 0.8, nextBat = 3, shake = 0, red = 0, combo = 0;
     const floor = () => H - 70;
@@ -187,7 +188,7 @@ export default {
           glow(ctx, p.x, p.y, 50, [255, 90, 120], 0.3);
           ctx.restore();
         }
-        drawBroomRider(ctx, p.x, p.y, over ? t * 6 : p.vy / 1400, t, p.inv > 0);
+        drawBroomRider(ctx, p.x, p.y, over ? t * 6 : p.vy / 1400, t, p.inv > 0, face(p.face));
         for (const r of rings) drawRingHalf(ctx, r, true);
         fx.draw(ctx);
         vignette(ctx, W, H, 0.5);

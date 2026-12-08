@@ -1,5 +1,6 @@
 import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, TAU, makeLayer } from './fx.js';
 import { drawShade, drawMagicCircle } from './draw.js';
+import { face, faceDeck, ghostFace } from './faces.js';
 
 // Runen als Linienzüge in 0..1-Koordinaten (ein Strich, Richtung egal)
 function circlePts(n = 28) {
@@ -82,6 +83,7 @@ export default {
     let t = 0, score = 0, lives = 3, over = false, shake = 0, red = 0, gold = 0;
     let stroke = [], drawing = false, runeName = null, runePts = null, runeFlash = 0, failFlash = 0, bolt = null;
     let shade = null, lastRune = null;
+    const nextFace = faceDeck();
     const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
     let bg;
     const buildBg = () => { bg = makeLayer(W, H, (c, w, h) => magicSky(c, w, h, '#0b0620', '#24123f')); };
@@ -110,7 +112,7 @@ export default {
     }
     function newShade() {
       const dur = Math.max(4.5, 10 - score * 0.6);
-      shade = { x: W / 2, y: 40, y0: 40, p: 0, dur, dissolve: 0 };
+      shade = { x: W / 2, y: 40, y0: 40, p: 0, dur, dissolve: 0, face: nextFace() };
     }
     nextRune();
     newShade();
@@ -259,7 +261,7 @@ export default {
           ctx.stroke();
           ctx.restore();
         }
-        if (shade) drawShade(ctx, shade.x, shade.y + Math.sin(t * 3) * 5, 1 + shade.p * 0.3, t, Math.min(1, shade.dissolve));
+        if (shade) drawShade(ctx, shade.x, shade.y + Math.sin(t * 3) * 5, 1 + shade.p * 0.3, t, Math.min(1, shade.dissolve), ghostFace(face(shade.face)));
         // Zauberblitz
         if (bolt) {
           ctx.save();

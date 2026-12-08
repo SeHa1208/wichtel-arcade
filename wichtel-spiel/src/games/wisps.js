@@ -1,5 +1,6 @@
 import { MoteField, Particles, shakeOffset, glow, flash, hash, rand, clamp, TAU, makeLayer, compact } from './fx.js';
 import { drawWisp, drawLantern, drawPine } from './draw.js';
+import { face, faceDeck } from './faces.js';
 
 const DURATION = 40;
 const GOOD = [120, 255, 200];
@@ -65,8 +66,9 @@ export default {
       const edge = Math.floor(Math.random() * 4);
       const x = edge === 0 ? -20 : edge === 1 ? W + 20 : rand(0, W);
       const y = edge === 2 ? -20 : edge === 3 ? H * 0.8 : rand(80, H * 0.75);
-      wisps.push({ x, y, vx: 0, vy: 0, tx: rand(40, W - 40), ty: rand(90, H * 0.78), retarget: rand(1, 2.5), bad, cap: 0, seed: Math.random() * 10 });
+      wisps.push({ x, y, vx: 0, vy: 0, tx: rand(40, W - 40), ty: rand(90, H * 0.78), retarget: rand(1, 2.5), bad, cap: 0, seed: Math.random() * 10, face: bad ? -1 : nextFace() });
     }
+    const nextFace = faceDeck();
     for (let i = 0; i < 3; i++) spawn(false);
 
     const lanternPos = () => [W - 46, H - 70];
@@ -116,12 +118,16 @@ export default {
           if (sp > max) { w.vx *= max / sp; w.vy *= max / sp; }
           w.x = clamp(w.x + w.vx * dt + Math.sin(t * 3 + w.seed) * 20 * dt, -30, W + 30);
           w.y = clamp(w.y + w.vy * dt + Math.cos(t * 2.3 + w.seed) * 20 * dt, -30, H);
-          if (Math.random() < 0.5) fx.trail(w.x, w.y, w.bad ? '#ff5a6e' : '#8affd0', { life: 0.45, size: 2 });
+          if (Math.random() < 0.5) {
+            // Funken hinter dem Irrlicht ausstoßen, damit sie das Gesicht nicht verdecken
+            const back = w.bad ? 0 : 24 / (sp || 1);
+            fx.trail(w.x - w.vx * back, w.y - w.vy * back, w.bad ? '#ff5a6e' : '#8affd0', { life: 0.45, size: 2 });
+          }
           if (!over && inLight) {
             w.cap += dt / CAPTURE_TIME;
             if (w.cap >= 1) {
               w.dead = true;
-              flying.push({ sx: w.x, sy: w.y, p: 0, bad: w.bad });
+              flying.push({ sx: w.x, sy: w.y, p: 0, bad: w.bad, face: w.face });
               api.hitStop(0.05);
               if (w.bad) {
                 score = Math.max(0, score - 2);
@@ -196,12 +202,12 @@ export default {
         ctx.restore();
         // Irrlichter
         for (const w of wisps) {
-          drawWisp(ctx, w.x, w.y, w.bad ? 9 : 8, w.bad ? BAD : GOOD, t, w.seed);
+          drawWisp(ctx, w.x, w.y, w.bad ? 9 : 8, w.bad ? BAD : GOOD, t, w.seed, w.bad ? null : face(w.face));
           if (w.cap > 0) {
             ctx.strokeStyle = w.bad ? '#ff5a6e' : '#8affd0';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(w.x, w.y, 18, -Math.PI / 2, -Math.PI / 2 + TAU * w.cap);
+            ctx.arc(w.x, w.y, w.bad ? 18 : 27, -Math.PI / 2, -Math.PI / 2 + TAU * w.cap);
             ctx.stroke();
           }
         }
@@ -211,7 +217,7 @@ export default {
           const p = f.p;
           const x = f.sx + (lx - f.sx) * p;
           const y = f.sy + (ly - f.sy) * p - Math.sin(p * Math.PI) * 80;
-          drawWisp(ctx, x, y, 7 * (1 - p * 0.5), GOOD, t);
+          drawWisp(ctx, x, y, 7 * (1 - p * 0.5), GOOD, t, 0, f.face >= 0 ? face(f.face) : null);
         }
         drawLantern(ctx, lx, ly, 1.1 + lantern * 0.15, score, t);
         fx.draw(ctx);

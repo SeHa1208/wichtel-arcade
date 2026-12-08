@@ -57,14 +57,14 @@ button { font-family: inherit; }
   background: rgba(0, 0, 0, 0.3); border-radius: 999px; border: 1px solid var(--card-border);
 }
 .tab-indicator {
-  position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px);
+  position: absolute; top: 4px; left: 4px; width: calc((100% - 8px) / var(--tabs, 2)); height: calc(100% - 8px);
   border-radius: 999px; background: linear-gradient(180deg, #9b6cff, #5b2fc9);
   box-shadow: 0 0 18px rgba(138, 92, 246, 0.55);
   transition: transform 0.35s cubic-bezier(.3, 1.4, .5, 1);
 }
 .tabs button {
   position: relative; border: 0; background: transparent; color: var(--muted);
-  padding: 9px 20px; border-radius: 999px; font-size: 1rem; font-weight: 600; cursor: pointer;
+  padding: 9px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap;
   transition: color 0.25s;
 }
 .tabs button.active { color: #fff; }
@@ -410,3 +410,83 @@ body.game-open .app * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Galerie ---------- */
+.g-head { text-align: center; }
+.g-head h2 { margin: 0 0 4px; }
+.g-head p { margin: 0; }
+.g-stage { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+.g-frame {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 68vh; margin: 0 auto;
+  border-radius: var(--radius); overflow: hidden; background: #07040f;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 0 0 1px rgba(232, 193, 90, 0.15), 0 0 30px rgba(138, 92, 246, 0.35), inset 0 0 40px rgba(0, 0, 0, 0.6);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer;
+  animation: gFrameGlow 4s ease-in-out infinite;
+}
+@keyframes gFrameGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(232, 193, 90, 0.15), 0 0 26px rgba(138, 92, 246, 0.3), inset 0 0 40px rgba(0, 0, 0, 0.6); }
+  50% { box-shadow: 0 0 0 1px rgba(232, 193, 90, 0.35), 0 0 42px rgba(138, 92, 246, 0.55), inset 0 0 40px rgba(0, 0, 0, 0.6); }
+}
+.g-slide { position: absolute; inset: 0; will-change: opacity, transform; }
+.g-slide.entering { animation: gIn 1s cubic-bezier(.2, .8, .3, 1) both; z-index: 2; }
+.g-slide.leaving { animation: gOut 1s ease both; z-index: 1; }
+@keyframes gIn { from { opacity: 0; transform: scale(1.06); filter: blur(6px) brightness(1.4); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes gOut { from { opacity: 1; } to { opacity: 0; transform: scale(0.97); } }
+.g-blur {
+  position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px);
+  object-fit: cover; filter: blur(24px) brightness(0.45) saturate(1.3); transform: scale(1.1);
+}
+.g-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  animation: 7s linear both; transform-origin: center;
+  -webkit-user-drag: none; pointer-events: none;
+}
+.g-photo.kb0 { animation-name: kb0; }
+.g-photo.kb1 { animation-name: kb1; }
+.g-photo.kb2 { animation-name: kb2; }
+.g-photo.kb3 { animation-name: kb3; }
+@keyframes kb0 { from { transform: scale(1); } to { transform: scale(1.12) translate(-2%, -2%); } }
+@keyframes kb1 { from { transform: scale(1.12) translate(2%, 1%); } to { transform: scale(1); } }
+@keyframes kb2 { from { transform: scale(1.04) translate(-3%, 0); } to { transform: scale(1.1) translate(3%, -1%); } }
+@keyframes kb3 { from { transform: scale(1.1) translate(0, 3%); } to { transform: scale(1.03) translate(0, -2%); } }
+
+.g-sparkles { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.g-sparkles i {
+  position: absolute; bottom: -10px; left: calc(var(--i) * 8.5% + 2%);
+  width: 5px; height: 5px; border-radius: 50%;
+  background: radial-gradient(circle, #fff6d0 0%, #e8c15a 45%, transparent 70%);
+  box-shadow: 0 0 8px 2px rgba(232, 193, 90, 0.6);
+  animation: gSpark calc(5s + var(--i) * 0.37s) linear infinite;
+  animation-delay: calc(var(--i) * -0.9s);
+  opacity: 0;
+}
+@keyframes gSpark {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translate(calc((var(--i) - 6) * 3px), -110vh) scale(1.2); opacity: 0; }
+}
+.g-progress { position: absolute; left: 12px; right: 12px; top: 10px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); z-index: 4; overflow: hidden; }
+.g-progress span { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.g-progress span.run { animation: gProg linear forwards; }
+@keyframes gProg { to { transform: scaleX(1); } }
+.g-counter {
+  position: absolute; right: 12px; bottom: 10px; z-index: 4; padding: 3px 10px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45); color: var(--gold-bright); font-family: var(--head); font-size: 0.8rem; letter-spacing: 1px;
+}
+.g-controls { display: flex; justify-content: center; gap: 12px; }
+.g-btn {
+  width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--card-border);
+  background: var(--card); color: var(--gold-bright); font-size: 1.4rem; line-height: 1; cursor: pointer;
+  backdrop-filter: blur(6px); transition: transform 0.15s, background 0.2s;
+}
+.g-btn:active { transform: scale(0.9); background: rgba(138, 92, 246, 0.4); }
+
+/* Vollbild */
+.g-stage.full {
+  position: fixed; inset: 0; z-index: 1000; background: #000; padding: env(safe-area-inset-top) 0 calc(14px + env(safe-area-inset-bottom));
+  gap: 10px; animation: gFull 0.35s ease both;
+}
+.g-stage.full .g-frame { flex: 1; aspect-ratio: auto; max-height: none; width: 100%; border-radius: 0; border: 0; animation: none; box-shadow: none; }
+@keyframes gFull { from { opacity: 0; } to { opacity: 1; } }
+body.gallery-full-open { overflow: hidden; }

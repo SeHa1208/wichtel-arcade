@@ -30,7 +30,7 @@ export function setQuality(level) {
 }
 
 const hasDOM = typeof document !== 'undefined';
-function makeCanvas(w, h) {
+export function makeCanvas(w, h) {
   const c = hasDOM ? document.createElement('canvas') : { width: 0, height: 0, getContext: () => null };
   c.width = Math.max(1, Math.ceil(w));
   c.height = Math.max(1, Math.ceil(h));

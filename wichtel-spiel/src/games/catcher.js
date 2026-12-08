@@ -1,5 +1,6 @@
 import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, castleSilhouette, glow, flash, vignette, rand, makeLayer, compact } from './fx.js';
 import { drawStar, drawCrystal, drawPoison, drawCauldron } from './draw.js';
+import { face, faceDeck } from './faces.js';
 
 const STAR_COLORS = [[255, 216, 77], [255, 160, 220], [140, 220, 255]];
 
@@ -7,7 +8,7 @@ export default {
   id: 'catcher',
   title: 'Sternenkessel',
   emoji: '✨',
-  howto: 'Zieh den Kessel mit dem Finger hin und her und fang Sternschnuppen (+1) und Kristalle (+3). Gifttränke kosten ein Leben! Jede 5er-Serie gibt Bonuspunkte.',
+  howto: 'Zieh den Kessel mit dem Finger hin und her und fang Sternschnuppen (+1) und fliegende Köpfe (+3). Gifttränke kosten ein Leben! Jede 5er-Serie gibt Bonuspunkte.',
   story: 'Für den Entsiegelungstrank brauchst du Sternenstaub. Fang mindestens {target} Punkte in deinem Kessel!',
   target: 15,
 
@@ -33,13 +34,14 @@ export default {
     api.setScore(0);
     api.setHud(hearts());
 
+    const nextFace = faceDeck();
     function add() {
       const badChance = 0.16 + Math.min(t * 0.005, 0.22);
       const r = Math.random();
-      const type = r < badChance ? 'poison' : r > 0.94 ? 'crystal' : 'star';
+      const type = r < badChance ? 'poison' : r > 0.92 ? 'crystal' : 'star';
       const ci = Math.floor(Math.random() * STAR_COLORS.length);
       items.push({
-        type, ci,
+        type, ci, face: type === 'crystal' ? nextFace() : -1,
         x: rand(30, W - 30), y: -40,
         vx: type === 'star' ? rand(-30, 30) : 0,
         vy: (150 + t * 5) * rand(0.85, 1.25),
@@ -130,9 +132,21 @@ export default {
           if (it.type === 'poison') drawPoison(ctx, it.x, it.y, 22, it.rot * 0.4);
           else if (it.type === 'crystal') {
             ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            glow(ctx, it.x, it.y, 40, [199, 125, 255], 0.6);
+            glow(ctx, it.x, it.y, 60, [199, 125, 255], 0.65);
             ctx.restore();
-            drawCrystal(ctx, it.x, it.y, 18, Math.sin(it.rot) * 0.3);
+            const img = face(it.face);
+            if (img) {
+              ctx.save();
+              ctx.translate(it.x, it.y);
+              ctx.rotate(Math.sin(it.rot * 1.5) * 0.35);
+              ctx.drawImage(img, -30, -30, 60, 60);
+              ctx.strokeStyle = '#c77dff';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(0, 0, 30, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            } else drawCrystal(ctx, it.x, it.y, 18, Math.sin(it.rot) * 0.3);
           } else {
             const c = STAR_COLORS[it.ci];
             ctx.save(); ctx.globalCompositeOperation = 'lighter';

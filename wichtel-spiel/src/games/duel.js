@@ -1,5 +1,6 @@
 import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, rand, TAU, makeLayer, compact } from './fx.js';
 import { drawDarkMage, drawMagicCircle } from './draw.js';
+import { mageFace } from './faces.js';
 
 const DIRS = {
   up: { ang: -Math.PI / 2, color: [110, 195, 255], css: '#6ec3ff' },
@@ -201,7 +202,7 @@ export default {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         glow(ctx, m.x, m.y + 30, 160, [120, 40, 200], 0.3 + casting * 0.3);
         ctx.restore();
-        drawDarkMage(ctx, m.x, m.y + Math.sin(t * 2) * 6, 0.9, t, mageHit, casting);
+        drawDarkMage(ctx, m.x, m.y + Math.sin(t * 2) * 6, 0.9, t, mageHit, casting, mageFace());
         // Spieler-Schild
         const pl = player();
         drawMagicCircle(ctx, pl.x, pl.y, 70 + shieldPulse * 12, t, `rgba(255,215,130,${0.4 + shieldPulse * 0.5})`);
