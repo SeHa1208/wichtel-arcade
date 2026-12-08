@@ -34,26 +34,45 @@ function useCanvasLoop(setup) {
   return ref;
 }
 
-/** Sanfter Schneefall im Hintergrund */
-export function SnowBackground() {
+/** Funkelnde Sterne und aufsteigende magische Lichter im Hintergrund */
+export function MagicBackground() {
   const ref = useCanvasLoop((size) => {
     const [w, h] = size();
-    const flakes = Array.from({ length: 60 }, () => ({
-      x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5,
-      vy: 15 + Math.random() * 35, ph: Math.random() * 6,
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.4, ph: Math.random() * 6,
     }));
+    const colors = ['255,233,168', '214,184,255', '159,220,255'];
+    const motes = Array.from({ length: 35 }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2,
+      vy: 8 + Math.random() * 22, ph: Math.random() * 6, c: colors[Math.floor(Math.random() * 3)],
+    }));
+    let t = 0;
     return (ctx, dt, W, H) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.beginPath();
-      for (const f of flakes) {
-        f.y += f.vy * dt;
-        f.ph += dt;
-        f.x += Math.sin(f.ph) * 10 * dt;
-        if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-        ctx.moveTo(f.x + f.r, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      t += dt;
+      ctx.fillStyle = '#fff';
+      for (const s of stars) {
+        ctx.globalAlpha = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.5 + s.ph));
+        ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
       }
-      ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const m of motes) {
+        m.y -= m.vy * dt;
+        m.ph += dt;
+        m.x += Math.sin(m.ph) * 8 * dt;
+        if (m.y < -5) { m.y = H + 5; m.x = Math.random() * W; }
+        const a = 0.3 + 0.3 * Math.sin(m.ph * 2);
+        ctx.globalAlpha = a * 0.3;
+        ctx.fillStyle = `rgb(${m.c})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
     };
   });
   return <canvas ref={ref} className="bg-canvas" />;
@@ -63,7 +82,7 @@ export function SnowBackground() {
 export function Confetti() {
   const ref = useCanvasLoop((size) => {
     const [w] = size();
-    const colors = ['#ffd84d', '#e63946', '#2a9d8f', '#3a86ff', '#ff006e', '#ffffff'];
+    const colors = ['#ffd84d', '#ffe9a8', '#c77dff', '#9fdcff', '#ff9ee6', '#ffffff'];
     const make = (initial) => ({
       x: Math.random() * w,
       y: initial ? -Math.random() * 600 : -20,

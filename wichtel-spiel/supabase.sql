@@ -3,7 +3,7 @@
 create table if not exists public.scores (
   id bigint generated always as identity primary key,
   name text not null check (char_length(name) between 1 and 20),
-  game text not null check (game in ('catcher', 'runner', 'stacker', 'snowball')),
+  game text not null check (game in ('catcher', 'stacker', 'wisps', 'broom', 'runes', 'duel', 'runner', 'snowball')),
   score integer not null check (score between 0 and 100000),
   created_at timestamptz not null default now()
 );

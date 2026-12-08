@@ -26,9 +26,9 @@ export default function Arcade() {
             setName(n);
           }}
         >
-          <div className="big-emoji bounce">🕹️</div>
-          <h2>Willkommen in der Wichtel-Arcade!</h2>
-          <p>Wie heißt du? Mit diesem Namen landest du in der Bestenliste.</p>
+          <div className="big-emoji float-emoji">🔮</div>
+          <h2>Willkommen im Arcanum!</h2>
+          <p>Wie lautet dein Zauberername? Mit diesem Namen landest du in der Bestenliste.</p>
           <input
             className="input"
             value={draft}
@@ -67,7 +67,7 @@ export default function Arcade() {
 
   if (screen === 'result' && result) {
     return (
-      <div className="screen center">
+      <div key="result" className="screen center screen-in">
         {result.isRecord && result.score > 0 && <Confetti />}
         <div className="card pop-in">
           <div className="big-emoji bounce">{game.emoji}</div>
@@ -86,7 +86,7 @@ export default function Arcade() {
   }
 
   return (
-    <div className="screen">
+    <div key="menu" className="screen screen-in">
       <div className="arcade-head">
         <p>
           Hallo <b>{name}</b>!{' '}

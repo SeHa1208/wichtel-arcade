@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Story from './components/Story.jsx';
 import Arcade from './components/Arcade.jsx';
-import { SnowBackground } from './components/Effects.jsx';
+import { MagicBackground } from './components/Effects.jsx';
+import { APP_TITLE } from './config.js';
 
 // Der Story-Reiter erscheint nur, wenn die Seite einmal mit #story geöffnet wurde.
 // So sehen alle anderen nur die Arcade.
@@ -19,17 +20,21 @@ export default function App() {
 
   return (
     <div className="app">
-      <SnowBackground />
+      <MagicBackground />
       <header className="top">
-        <h1>🎄 Wichtel-Arcade</h1>
+        <h1><span className="title-glow">✦ {APP_TITLE} ✦</span></h1>
+        <p className="subtitle">Die Zauberprüfungen</p>
         {storyEnabled && (
           <nav className="tabs">
+            <span className="tab-indicator" style={{ transform: `translateX(${tab === 'story' ? 0 : 100}%)` }} />
             <button className={tab === 'story' ? 'active' : ''} onClick={() => setTab('story')}>📜 Story</button>
-            <button className={tab === 'arcade' ? 'active' : ''} onClick={() => setTab('arcade')}>🕹️ Arcade</button>
+            <button className={tab === 'arcade' ? 'active' : ''} onClick={() => setTab('arcade')}>🔮 Arcade</button>
           </nav>
         )}
       </header>
-      <main>{tab === 'story' ? <Story /> : <Arcade />}</main>
+      <main key={tab} className={'tab-in ' + (tab === 'story' ? 'from-left' : 'from-right')}>
+        {tab === 'story' ? <Story /> : <Arcade />}
+      </main>
     </div>
   );
 }

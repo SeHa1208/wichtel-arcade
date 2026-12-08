@@ -1,61 +1,20 @@
-// Gezeichnete Figuren – alles Vektor, keine Bilddateien nötig.
+// Gezeichnete Figuren für die Zauberwelt – reine Vektorgrafik.
+import { TAU, glow } from './fx.js';
 
-function rr(ctx, x, y, w, h, r) {
+export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
   else ctx.rect(x, y, w, h);
 }
 
-export function drawPresent(ctx, x, y, s, color, ribbon = '#ffd84d', rot = 0, bow = true) {
+export function drawStar(ctx, x, y, r, rot = 0, color = '#ffd84d', inner = 0.45) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.fillStyle = color;
-  rr(ctx, -s / 2, -s / 2, s, s, s * 0.12);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.15)';
-  ctx.fillRect(-s / 2, s * 0.25, s, s * 0.25);
-  ctx.fillStyle = ribbon;
-  ctx.fillRect(-s * 0.08, -s / 2, s * 0.16, s);
-  ctx.fillRect(-s / 2, -s * 0.08, s, s * 0.16);
-  if (bow) {
-    ctx.beginPath();
-    ctx.ellipse(-s * 0.15, -s / 2 - s * 0.06, s * 0.16, s * 0.09, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(s * 0.15, -s / 2 - s * 0.06, s * 0.16, s * 0.09, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-export function drawCoal(ctx, x, y, s, rot = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.fillStyle = '#2b2b2b';
-  ctx.beginPath();
-  const pts = [[-0.5, -0.2], [-0.2, -0.5], [0.3, -0.45], [0.55, -0.05], [0.35, 0.45], [-0.15, 0.5], [-0.5, 0.25]];
-  pts.forEach(([px, py], i) => (i ? ctx.lineTo(px * s, py * s) : ctx.moveTo(px * s, py * s)));
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#555';
-  ctx.beginPath();
-  ctx.arc(-s * 0.15, -s * 0.15, s * 0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawStar(ctx, x, y, r, rot = 0, color = '#ffd84d') {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 14;
   ctx.fillStyle = color;
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
-    const rad = i % 2 ? r * 0.45 : r;
+    const rad = i % 2 ? r * inner : r;
     const a = (i * Math.PI) / 5 - Math.PI / 2;
     ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
   }
@@ -64,260 +23,416 @@ export function drawStar(ctx, x, y, r, rot = 0, color = '#ffd84d') {
   ctx.restore();
 }
 
-/** Schlitten, (x,y) = Mitte der Ladefläche oben */
-export function drawSled(ctx, x, y, w, squash = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1 + squash * 0.08, 1 - squash * 0.12);
-  // Geschenke-Sack
-  ctx.fillStyle = '#8a5a2b';
-  ctx.beginPath();
-  ctx.ellipse(-w * 0.12, -4, w * 0.28, 16, 0, Math.PI, 0);
-  ctx.fill();
-  // Kufen
-  ctx.strokeStyle = '#ffd84d';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.5, 42);
-  ctx.lineTo(w * 0.45, 42);
-  ctx.quadraticCurveTo(w * 0.62, 42, w * 0.6, 26);
-  ctx.moveTo(-w * 0.3, 30);
-  ctx.lineTo(-w * 0.3, 42);
-  ctx.moveTo(w * 0.25, 30);
-  ctx.lineTo(w * 0.25, 42);
-  ctx.stroke();
-  // Körper
-  ctx.fillStyle = '#d62828';
-  rr(ctx, -w / 2, -2, w, 32, 10);
-  ctx.fill();
-  ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(-w / 2 + 6, 10, w - 12, 5);
-  ctx.restore();
-}
-
-/** Rentier, (x,y) = Körpermitte; Füße liegen ca. 22px darunter */
-export function drawReindeer(ctx, x, y, s, t, rot = 0, running = true) {
+/** Kristall / Edelstein */
+export function drawCrystal(ctx, x, y, s, rot = 0, color = '#c77dff') {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.scale(s, s);
-  const leg = running ? Math.sin(t * 18) * 0.6 : 0.35;
-  ctx.strokeStyle = '#5a3a1e';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  for (const [lx, a] of [[-16, leg], [-8, -leg], [12, -leg], [20, leg]]) {
-    ctx.beginPath();
-    ctx.moveTo(lx, 6);
-    ctx.lineTo(lx + Math.sin(a) * 12, 6 + Math.cos(a) * 16);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#8b5a2b';
+  ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#c8955a';
-  ctx.beginPath();
-  ctx.ellipse(2, 5, 18, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#f5e6d0';
-  ctx.beginPath();
-  ctx.arc(-28, -5, 5, 0, Math.PI * 2);
-  ctx.fill();
-  // Hals & Kopf
-  ctx.fillStyle = '#8b5a2b';
-  ctx.beginPath();
-  ctx.moveTo(16, -8);
-  ctx.lineTo(30, -28);
-  ctx.lineTo(40, -20);
-  ctx.lineTo(28, 4);
+  ctx.moveTo(0, -s); ctx.lineTo(s * 0.6, -s * 0.2); ctx.lineTo(0, s); ctx.lineTo(-s * 0.6, -s * 0.2);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.beginPath();
-  ctx.ellipse(39, -26, 12, 8, 0.3, 0, Math.PI * 2);
+  ctx.moveTo(0, -s); ctx.lineTo(s * 0.18, -s * 0.2); ctx.lineTo(0, s * 0.5); ctx.lineTo(-s * 0.3, -s * 0.2);
+  ctx.closePath();
   ctx.fill();
-  // Geweih
-  ctx.strokeStyle = '#d9b38c';
+  ctx.restore();
+}
+
+/** Gifttrank mit Totenkopf */
+export function drawPoison(ctx, x, y, s, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#2b1a3a';
+  ctx.fillRect(-s * 0.18, -s * 0.95, s * 0.36, s * 0.35);
+  ctx.fillStyle = '#7a4a2a';
+  ctx.fillRect(-s * 0.22, -s * 1.1, s * 0.44, s * 0.18);
+  ctx.fillStyle = '#3ddc84';
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.62, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.arc(0, s * 0.1, s * 0.62, 0.1, Math.PI - 0.1);
+  ctx.fill();
+  // Totenkopf
+  ctx.fillStyle = '#f2f2f2';
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.05, s * 0.26, 0, TAU);
+  ctx.fill();
+  ctx.fillRect(-s * 0.13, s * 0.1, s * 0.26, s * 0.14);
+  ctx.fillStyle = '#1b5e3a';
+  ctx.beginPath(); ctx.arc(-s * 0.1, -s * 0.06, s * 0.07, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.1, -s * 0.06, s * 0.07, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/** Hexenkessel, (x,y) = Mitte der Öffnung */
+export function drawCauldron(ctx, x, y, w, liquid, t, squash = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1 + squash * 0.1, 1 - squash * 0.12);
+  // Feuer
+  for (let i = 0; i < 5; i++) {
+    const fx = (i - 2) * w * 0.14;
+    const fh = 14 + Math.sin(t * 14 + i * 2) * 5;
+    ctx.fillStyle = i % 2 ? '#ff9f1c' : '#ff5e3a';
+    ctx.beginPath();
+    ctx.moveTo(fx - 8, w * 0.62);
+    ctx.quadraticCurveTo(fx, w * 0.62 - fh * 2, fx + 8, w * 0.62);
+    ctx.fill();
+  }
+  glow(ctx, 0, w * 0.6, w * 0.6, [255, 140, 40], 0.35);
+  // Beine
+  ctx.fillStyle = '#1a1424';
+  ctx.fillRect(-w * 0.36, w * 0.38, 8, 16);
+  ctx.fillRect(w * 0.36 - 8, w * 0.38, 8, 16);
+  // Körper
+  const g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+  g.addColorStop(0, '#2a2236');
+  g.addColorStop(0.4, '#4a3f5c');
+  g.addColorStop(1, '#1a1424');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, w * 0.18, w * 0.5, w * 0.38, 0, 0, TAU);
+  ctx.fill();
+  // Trank-Oberfläche
+  const [lr, lg, lb] = liquid;
+  glow(ctx, 0, -2, w * 0.7, liquid, 0.35);
+  ctx.fillStyle = `rgb(${lr},${lg},${lb})`;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, w * 0.43, 9, 0, 0, TAU);
+  ctx.fill();
+  // Blasen
+  ctx.fillStyle = `rgba(255,255,255,0.5)`;
+  for (let i = 0; i < 4; i++) {
+    const bx = Math.sin(t * 1.7 + i * 2.3) * w * 0.3;
+    const br = 2 + ((t * 2 + i * 0.37) % 1) * 4;
+    ctx.beginPath();
+    ctx.arc(bx, -1, br, 0, TAU);
+    ctx.fill();
+  }
+  // Rand
+  ctx.strokeStyle = '#5c5070';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, w * 0.47, 11, 0, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Zauberbuch (Seitenansicht liegend) */
+export function drawBook(ctx, x, y, w, h, color) {
+  rr(ctx, x, y, w, h, 4);
+  ctx.fillStyle = color;
+  ctx.fill();
+  // Seiten
+  ctx.fillStyle = '#f3e6c4';
+  ctx.fillRect(x + 6, y + h - 7, w - 12, 4);
+  // Schatten unten
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(x, y + h * 0.62, w, h * 0.12);
+  // Goldbänder
+  ctx.fillStyle = '#e8c15a';
+  if (w > 30) {
+    ctx.fillRect(x + 8, y + 3, 4, h - 10);
+    ctx.fillRect(x + w - 12, y + 3, 4, h - 10);
+  }
+  if (w > 60) {
+    ctx.fillStyle = 'rgba(232,193,90,0.8)';
+    ctx.fillRect(x + w / 2 - w * 0.18, y + h * 0.3, w * 0.36, 3);
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h * 0.3 + 1.5, 3.5, 0, TAU);
+    ctx.fill();
+  }
+}
+
+/** Schwebende Kerze, (x,y) = Flamme */
+export function drawCandle(ctx, x, y, h, t, seed = 0) {
+  const fl = Math.sin(t * 9 + seed) * 1.5;
+  glow(ctx, x, y, 34, [255, 190, 90], 0.45 + 0.1 * Math.sin(t * 7 + seed));
+  ctx.fillStyle = '#f1e7d0';
+  ctx.fillRect(x - 5, y + 5, 10, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.fillRect(x + 1, y + 5, 4, h);
+  ctx.fillStyle = '#ffb23e';
+  ctx.beginPath();
+  ctx.moveTo(x - 4, y + 4);
+  ctx.quadraticCurveTo(x + fl, y - 14, x + 4, y + 4);
+  ctx.fill();
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 1.8, 4, 0, 0, TAU);
+  ctx.fill();
+}
+
+/** Irrlicht */
+export function drawWisp(ctx, x, y, r, color, t, seed = 0) {
+  const pulse = 1 + 0.15 * Math.sin(t * 6 + seed);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, x, y, r * 4 * pulse, color, 0.5);
+  glow(ctx, x, y, r * 1.6, color, 0.9);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.5 * pulse, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Laterne, (x,y) = Mitte */
+export function drawLantern(ctx, x, y, s, level, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  glow(ctx, 0, 0, 40 + level * 30, [140, 255, 200], 0.25 + Math.min(0.5, level * 0.05));
+  ctx.strokeStyle = '#3a2a1a';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(34, -32); ctx.lineTo(28, -48);
-  ctx.moveTo(31, -41); ctx.lineTo(22, -44);
-  ctx.moveTo(38, -33); ctx.lineTo(41, -50);
-  ctx.moveTo(40, -42); ctx.lineTo(48, -46);
+  ctx.arc(0, -30, 8, Math.PI, 0);
   ctx.stroke();
-  ctx.fillStyle = '#111';
+  ctx.fillStyle = '#2a1e14';
+  ctx.fillRect(-16, -24, 32, 6);
+  ctx.fillRect(-16, 20, 32, 6);
+  ctx.fillStyle = `rgba(150,255,210,${0.25 + Math.min(0.6, level * 0.06)})`;
+  ctx.fillRect(-13, -18, 26, 38);
+  ctx.strokeStyle = '#2a1e14';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(-13, -18, 26, 38);
   ctx.beginPath();
-  ctx.arc(41, -29, 2, 0, Math.PI * 2);
-  ctx.fill();
-  // leuchtende Nase
-  const glow = 0.6 + 0.4 * Math.sin(t * 6);
-  ctx.fillStyle = `rgba(255,60,60,${0.4 * glow})`;
-  ctx.beginPath();
-  ctx.arc(50, -23, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ff2d2d';
-  ctx.beginPath();
-  ctx.arc(50, -23, 4.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(0, -18); ctx.lineTo(0, 20);
+  ctx.stroke();
   ctx.restore();
 }
 
-/** Schneemann, (x,y) = unten Mitte, Höhe ca. 90*s */
-export function drawSnowman(ctx, x, y, s) {
+/** Zauberer auf dem Besen, (x,y) = Körpermitte */
+export function drawBroomRider(ctx, x, y, rot, t, blink = false) {
+  if (blink && Math.floor(t * 14) % 2 === 0) return;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.fillStyle = '#f4f8ff';
-  ctx.strokeStyle = '#b8c8e0';
-  ctx.lineWidth = 2;
-  for (const [cy, r] of [[-18, 18], [-44, 13], [-65, 10]]) {
-    ctx.beginPath();
-    ctx.arc(0, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#222';
-  for (const by of [-48, -40]) {
-    ctx.beginPath();
-    ctx.arc(0, by, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.beginPath(); ctx.arc(-3.5, -68, 1.6, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(3.5, -68, 1.6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff8c1a';
-  ctx.beginPath();
-  ctx.moveTo(0, -65); ctx.lineTo(9, -63); ctx.lineTo(0, -61);
-  ctx.fill();
-  // Schal
-  ctx.fillStyle = '#d62828';
-  ctx.fillRect(-11, -57, 22, 4);
-  ctx.fillRect(4, -57, 4, 10);
-  // Hut
-  ctx.fillStyle = '#1d1d1d';
-  ctx.fillRect(-11, -76, 22, 3);
-  ctx.fillRect(-7, -88, 14, 12);
-  ctx.restore();
-}
-
-/** Wichtel-Kopf, (x,y) = Gesichtsmitte */
-export function drawElf(ctx, x, y, s, dizzy = false, t = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  // Ohren
-  ctx.fillStyle = '#f2c3a0';
-  ctx.beginPath();
-  ctx.moveTo(-16, -2); ctx.lineTo(-28, -10); ctx.lineTo(-15, 6);
-  ctx.moveTo(16, -2); ctx.lineTo(28, -10); ctx.lineTo(15, 6);
-  ctx.fill();
-  // Gesicht
-  ctx.beginPath();
-  ctx.arc(0, 0, 18, 0, Math.PI * 2);
-  ctx.fill();
-  // Mütze
-  ctx.fillStyle = '#1f9d55';
-  ctx.beginPath();
-  ctx.moveTo(-19, -6);
-  ctx.quadraticCurveTo(-6, -40, 14, -50);
-  ctx.quadraticCurveTo(6, -30, 19, -6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(-20, -10, 40, 7);
-  ctx.beginPath();
-  ctx.arc(14, -50, 5, 0, Math.PI * 2);
-  ctx.fill();
-  // Augen
-  ctx.strokeStyle = '#222';
-  ctx.fillStyle = '#222';
-  ctx.lineWidth = 2;
-  if (dizzy) {
-    for (const ex of [-7, 7]) {
-      ctx.beginPath();
-      ctx.moveTo(ex - 3, -1); ctx.lineTo(ex + 3, 5);
-      ctx.moveTo(ex + 3, -1); ctx.lineTo(ex - 3, 5);
-      ctx.stroke();
-    }
-    // kreisende Sterne
-    for (let i = 0; i < 3; i++) {
-      const a = t * 6 + (i * Math.PI * 2) / 3;
-      drawStar(ctx, Math.cos(a) * 22, -22 + Math.sin(a) * 6, 4);
-    }
-  } else {
-    ctx.beginPath(); ctx.arc(-7, 2, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(7, 2, 2.5, 0, Math.PI * 2); ctx.fill();
-  }
-  // Wangen & Mund
-  ctx.fillStyle = 'rgba(255,90,90,0.4)';
-  ctx.beginPath(); ctx.arc(-11, 8, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(11, 8, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath();
-  if (dizzy) {
-    ctx.arc(0, 12, 3, 0, Math.PI * 2);
-    ctx.stroke();
-  } else {
-    ctx.arc(0, 8, 6, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** Rentier-Kopf von vorne (für die Schneeball-Schlacht) */
-export function drawDeerHead(ctx, x, y, s, t = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  ctx.strokeStyle = '#d9b38c';
+  ctx.rotate(rot);
+  // Besenstiel
+  ctx.strokeStyle = '#8b5a2b';
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-8, -14); ctx.lineTo(-18, -40); ctx.moveTo(-14, -30); ctx.lineTo(-26, -34);
-  ctx.moveTo(8, -14); ctx.lineTo(18, -40); ctx.moveTo(14, -30); ctx.lineTo(26, -34);
+  ctx.moveTo(-34, 12); ctx.lineTo(36, 8);
   ctx.stroke();
-  ctx.fillStyle = '#8b5a2b';
-  ctx.beginPath(); ctx.ellipse(-20, -8, 9, 5, -0.5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(20, -8, 9, 5, 0.5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, 0, 16, 19, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#c8955a';
-  ctx.beginPath(); ctx.ellipse(0, 10, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#111';
-  ctx.beginPath(); ctx.arc(-6, -4, 2.5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(6, -4, 2.5, 0, Math.PI * 2); ctx.fill();
-  const glow = 0.6 + 0.4 * Math.sin(t * 6);
-  ctx.fillStyle = `rgba(255,60,60,${0.45 * glow})`;
-  ctx.beginPath(); ctx.arc(0, 8, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff2d2d';
-  ctx.beginPath(); ctx.arc(0, 8, 5, 0, Math.PI * 2); ctx.fill();
+  // Reisig
+  ctx.fillStyle = '#d9a441';
+  ctx.beginPath();
+  ctx.moveTo(-30, 12); ctx.lineTo(-56, 2); ctx.lineTo(-60, 14); ctx.lineTo(-56, 24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#a8761e';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-32, 12); ctx.lineTo(-57, 5 + i * 6);
+    ctx.stroke();
+  }
+  // Schal (weht)
+  ctx.strokeStyle = '#e63946';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(2, -14);
+  for (let i = 1; i <= 4; i++) ctx.lineTo(2 - i * 9, -14 + Math.sin(t * 12 - i) * 4 + i * 1.5);
+  ctx.stroke();
+  // Umhang/Körper
+  ctx.fillStyle = '#4b2a8a';
+  ctx.beginPath();
+  ctx.moveTo(-12, 10); ctx.lineTo(6, -16); ctx.lineTo(16, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3a1f6e';
+  ctx.beginPath();
+  ctx.moveTo(-12, 10); ctx.lineTo(-24 + Math.sin(t * 10) * 3, 4); ctx.lineTo(-4, -6);
+  ctx.closePath();
+  ctx.fill();
+  // Kopf
+  ctx.fillStyle = '#f2c3a0';
+  ctx.beginPath();
+  ctx.arc(8, -20, 7, 0, TAU);
+  ctx.fill();
+  // Hut
+  ctx.fillStyle = '#4b2a8a';
+  ctx.beginPath();
+  ctx.moveTo(-2, -24); ctx.lineTo(19, -24); ctx.lineTo(0, -46);
+  ctx.closePath();
+  ctx.fill();
+  drawStar(ctx, 6, -31, 3, 0, '#ffd84d');
   ctx.restore();
 }
 
-export function drawTree(ctx, x, y, h, color = '#1b5e3a') {
-  ctx.fillStyle = '#4a2f1a';
-  ctx.fillRect(x - h * 0.05, y - h * 0.12, h * 0.1, h * 0.12);
-  for (let i = 0; i < 3; i++) {
-    const top = y - h * (0.35 + i * 0.25) - h * 0.15;
-    const base = y - h * 0.1 - i * h * 0.22;
-    const half = h * (0.32 - i * 0.07);
-    ctx.fillStyle = color;
+/** Fledermaus */
+export function drawBat(ctx, x, y, s, t) {
+  const flap = Math.sin(t * 18);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#1b1028';
+  for (const dir of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(x, top); ctx.lineTo(x + half, base); ctx.lineTo(x - half, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath();
-    ctx.moveTo(x, top); ctx.lineTo(x + half * 0.35, top + (base - top) * 0.35); ctx.lineTo(x - half * 0.35, top + (base - top) * 0.35);
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(dir * 14, -14 * flap - 4, dir * 26, -8 * flap);
+    ctx.lineTo(dir * 20, 2);
+    ctx.lineTo(dir * 14, -1);
+    ctx.lineTo(dir * 8, 4);
     ctx.closePath();
     ctx.fill();
   }
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 9, 0, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-5, -6); ctx.lineTo(-4, -13); ctx.lineTo(-1, -7);
+  ctx.moveTo(5, -6); ctx.lineTo(4, -13); ctx.lineTo(1, -7);
+  ctx.fill();
+  ctx.fillStyle = '#ff4d4d';
+  ctx.beginPath(); ctx.arc(-2.5, -2, 1.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.5, -2, 1.5, 0, TAU); ctx.fill();
+  ctx.restore();
 }
 
-export function snowyBlock(ctx, x, y, w, h, color, ribbon = '#ffd84d') {
-  ctx.fillStyle = color;
-  rr(ctx, x, y, w, h, 5);
+/** Schattenwesen */
+export function drawShade(ctx, x, y, s, t, dissolve = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.globalAlpha = 1 - dissolve;
+  glow(ctx, 0, 0, 70, [120, 40, 200], 0.35);
+  ctx.fillStyle = '#120820';
+  ctx.beginPath();
+  ctx.moveTo(-30, 0);
+  ctx.bezierCurveTo(-30, -45, 30, -45, 30, 0);
+  for (let i = 0; i <= 6; i++) {
+    const px = 30 - i * 10;
+    const py = 30 + Math.sin(t * 6 + i) * 6 + (i % 2 ? -8 : 0);
+    ctx.lineTo(px, py);
+  }
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.15)';
-  ctx.fillRect(x, y + h * 0.65, w, h * 0.35);
-  ctx.fillStyle = ribbon;
-  if (w > 14) ctx.fillRect(x + w / 2 - 4, y, 8, h);
-  ctx.fillRect(x, y + h / 2 - 3, w, 6);
+  ctx.strokeStyle = 'rgba(170,90,255,0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Augen
+  ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, -10, -10, 12, [255, 60, 90], 0.9);
+  glow(ctx, 10, -10, 12, [255, 60, 90], 0.9);
+  ctx.fillStyle = '#ffd0d8';
+  ctx.beginPath(); ctx.ellipse(-10, -10, 3.5, 2, 0.3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(10, -10, 3.5, 2, -0.3, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/** Dunkler Magier mit Kapuze, (x,y) = Kopf */
+export function drawDarkMage(ctx, x, y, s, t, hit = 0, casting = 0) {
+  ctx.save();
+  ctx.translate(x + (hit > 0 ? Math.sin(hit * 60) * 6 : 0), y);
+  ctx.scale(s, s);
+  // Umhang
+  const g = ctx.createLinearGradient(0, -20, 0, 90);
+  g.addColorStop(0, '#2a1446');
+  g.addColorStop(1, '#0c0618');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, -30);
+  ctx.quadraticCurveTo(-30, 0, -46, 90);
+  for (let i = 0; i <= 6; i++) ctx.lineTo(-46 + i * 15.3, 90 + Math.sin(t * 4 + i) * 4);
+  ctx.quadraticCurveTo(30, 0, 0, -30);
+  ctx.fill();
+  // Kapuze
+  ctx.fillStyle = '#1e0f36';
+  ctx.beginPath();
+  ctx.moveTo(0, -38);
+  ctx.quadraticCurveTo(-26, -20, -20, 12);
+  ctx.quadraticCurveTo(0, 18, 20, 12);
+  ctx.quadraticCurveTo(26, -20, 0, -38);
+  ctx.fill();
+  ctx.fillStyle = '#05020b';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 13, 14, 0, 0, TAU);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  const eye = hit > 0 ? [255, 255, 255] : [190, 90, 255];
+  glow(ctx, -5, -4, 9, eye, 0.9);
+  glow(ctx, 5, -4, 9, eye, 0.9);
+  ctx.globalCompositeOperation = 'source-over';
+  // Stab
+  ctx.strokeStyle = '#3b2a1a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(30, -30); ctx.lineTo(36, 80);
+  ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, 30, -36, 18 + casting * 30, [190, 90, 255], 0.6 + casting * 0.4);
+  ctx.globalCompositeOperation = 'source-over';
+  drawCrystal(ctx, 30, -36, 8, 0, '#b388ff');
+  if (hit > 0) {
+    ctx.globalAlpha = Math.min(1, hit * 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(0, 20, 50, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Magischer Kreis mit Runen (dekorativ) */
+export function drawMagicCircle(ctx, x, y, r, t, color = 'rgba(255,215,130,0.5)') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.86, 0, TAU); ctx.stroke();
+  ctx.rotate(t * 0.3);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.translate(0, -r * 0.93);
+    ctx.beginPath();
+    ctx.moveTo(-3, -3); ctx.lineTo(3, 3);
+    ctx.moveTo(3, -3); ctx.lineTo(0, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.rotate(-t * 0.6);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    const a2 = ((i + 2) / 6) * TAU;
+    ctx.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86);
+    ctx.lineTo(Math.cos(a2) * r * 0.86, Math.sin(a2) * r * 0.86);
+  }
+  ctx.globalAlpha = 0.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Baumsilhouette (Nadelbaum) */
+export function drawPine(ctx, x, y, h, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - h);
+  for (let i = 1; i <= 4; i++) {
+    const yy = y - h + (h * i) / 4.4;
+    const half = h * 0.1 + i * h * 0.07;
+    ctx.lineTo(x + half, yy);
+    ctx.lineTo(x + half * 0.45, yy);
+  }
+  ctx.lineTo(x + h * 0.04, y);
+  ctx.lineTo(x - h * 0.04, y);
+  for (let i = 4; i >= 1; i--) {
+    const yy = y - h + (h * i) / 4.4;
+    const half = h * 0.1 + i * h * 0.07;
+    ctx.lineTo(x - half * 0.45, yy);
+    ctx.lineTo(x - half, yy);
+  }
+  ctx.closePath();
+  ctx.fill();
 }

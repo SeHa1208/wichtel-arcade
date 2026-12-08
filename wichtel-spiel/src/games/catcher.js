@@ -1,98 +1,147 @@
-import { SnowField, Particles, nightSky, moon, shakeOffset } from './fx.js';
-import { drawPresent, drawCoal, drawStar, drawSled } from './draw.js';
+import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, castleSilhouette, glow, flash, vignette, rand } from './fx.js';
+import { drawStar, drawCrystal, drawPoison, drawCauldron } from './draw.js';
 
-const GIFT_COLORS = ['#e63946', '#2a9d8f', '#8e44ad', '#f4a261', '#3a86ff', '#ff006e'];
+const STAR_COLORS = [[255, 216, 77], [255, 160, 220], [140, 220, 255]];
 
 export default {
   id: 'catcher',
-  title: 'Geschenke-Regen',
-  emoji: '🎁',
-  howto: 'Zieh den Schlitten mit dem Finger hin und her und fang die Geschenke. Kohle kostet ein Leben, Sterne zählen 3 Punkte!',
-  story: 'Oh nein! Der Wichtel-Schlitten hat ein Loch, und alle Geschenke fallen vom Himmel. Fang mindestens {target} Punkte auf!',
+  title: 'Sternenkessel',
+  emoji: '✨',
+  howto: 'Zieh den Kessel mit dem Finger hin und her und fang Sternschnuppen (+1) und Kristalle (+3). Gifttränke kosten ein Leben! Jede 5er-Serie gibt Bonuspunkte.',
+  story: 'Für den Entsiegelungstrank brauchst du Sternenstaub. Fang mindestens {target} Punkte in deinem Kessel!',
   target: 15,
 
   create(api) {
     let W = api.w, H = api.h;
-    const snow = new SnowField(70, W, H);
+    const motes = new MoteField(30, W, H);
+    const sky = new StarSky(70, W, H);
     const fx = new Particles();
-    const sled = { x: W / 2, tx: W / 2, squash: 0 };
-    let items = [], t = 0, spawn = 0.6, score = 0, lives = 3, over = false, shake = 0;
-    const hearts = () => '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+    const pot = { x: W / 2, tx: W / 2, squash: 0, liquid: [120, 220, 255], target: [120, 220, 255] };
+    let items = [], t = 0, spawn = 0.6, score = 0, lives = 3, over = false, shake = 0, red = 0, combo = 0;
+    const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
     api.setScore(0);
     api.setHud(hearts());
 
     function add() {
-      const coalChance = 0.16 + Math.min(t * 0.005, 0.22);
+      const badChance = 0.16 + Math.min(t * 0.005, 0.22);
       const r = Math.random();
-      const type = r < coalChance ? 'coal' : r > 0.95 ? 'star' : 'gift';
+      const type = r < badChance ? 'poison' : r > 0.94 ? 'crystal' : 'star';
+      const ci = Math.floor(Math.random() * STAR_COLORS.length);
       items.push({
-        type,
-        x: 30 + Math.random() * (W - 60),
-        y: -40,
-        vy: (150 + t * 5) * (0.85 + Math.random() * 0.4),
-        rot: Math.random() * 6,
-        vr: (Math.random() - 0.5) * 4,
-        color: GIFT_COLORS[Math.floor(Math.random() * GIFT_COLORS.length)],
+        type, ci,
+        x: rand(30, W - 30), y: -40,
+        vx: type === 'star' ? rand(-30, 30) : 0,
+        vy: (150 + t * 5) * rand(0.85, 1.25),
+        rot: Math.random() * 6, vr: rand(-2, 2),
       });
     }
 
     return {
-      resize(w, h) { W = w; H = h; snow.resize(w, h); },
-      pointer(x) { sled.tx = Math.max(55, Math.min(W - 55, x)); },
+      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); },
+      pointer(x) { pot.tx = Math.max(55, Math.min(W - 55, x)); },
       update(dt) {
-        snow.update(dt);
+        t += dt;
+        motes.update(dt);
         fx.update(dt);
         shake = Math.max(0, shake - dt);
-        sled.squash = Math.max(0, sled.squash - dt * 4);
-        sled.x += (sled.tx - sled.x) * Math.min(1, dt * 15);
-        for (const it of items) { it.y += it.vy * dt; it.rot += it.vr * dt; }
+        red = Math.max(0, red - dt * 2);
+        pot.squash = Math.max(0, pot.squash - dt * 4);
+        const prev = pot.x;
+        pot.x += (pot.tx - pot.x) * Math.min(1, dt * 15);
+        for (let k = 0; k < 3; k++) pot.liquid[k] += (pot.target[k] - pot.liquid[k]) * Math.min(1, dt * 4);
+        // Dampf
+        if (Math.random() < dt * 12) fx.trail(pot.x + rand(-30, 30), H - 95, 'rgba(255,255,255,0.5)', { vy: -40, life: 0.8, size: 4, gravity: -30 });
+        for (const it of items) {
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.rot += it.vr * dt;
+          if (it.type === 'star' && Math.random() < 0.7) {
+            const [r, g, b] = STAR_COLORS[it.ci];
+            fx.trail(it.x, it.y, `rgb(${r},${g},${b})`, { life: 0.35, size: 2 });
+          }
+        }
         if (!over) {
-          t += dt;
           spawn -= dt;
           if (spawn <= 0) { add(); spawn = Math.max(0.32, 0.85 - t * 0.01); }
-          const sy = H - 90;
+          const sy = H - 95;
           for (const it of items) {
-            if (it.dead || it.y < sy - 10 || it.y > sy + 30 || Math.abs(it.x - sled.x) > 60) continue;
+            if (it.dead || it.y < sy - 14 || it.y > sy + 26 || Math.abs(it.x - pot.x) > 58) continue;
             it.dead = true;
-            if (it.type === 'coal') {
+            if (it.type === 'poison') {
               lives--;
+              combo = 0;
               shake = 0.35;
-              fx.burst(it.x, it.y, ['#333', '#555', '#222'], 18);
-              fx.text(it.x, it.y - 30, 'Kohle!', '#bbb');
+              red = 0.5;
+              pot.target = [80, 200, 90];
+              fx.burst(it.x, it.y, ['#3ddc84', '#1b5e3a', '#b6ffcf'], 22, 260);
+              fx.ring(it.x, it.y, '#3ddc84', 80);
+              fx.text(it.x, it.y - 40, 'Gift!', '#7dffb0', 30);
               api.setHud(hearts());
+              api.hitStop(0.12);
               navigator.vibrate?.(120);
               if (lives <= 0) { over = true; api.end(score); }
             } else {
-              const pts = it.type === 'star' ? 3 : 1;
+              combo++;
+              let pts = it.type === 'crystal' ? 3 : 1;
+              const col = it.type === 'crystal' ? [199, 125, 255] : STAR_COLORS[it.ci];
+              pot.target = [...col];
+              pot.squash = 1;
+              const css = `rgb(${col.join(',')})`;
+              fx.burst(it.x, it.y, [css, '#ffffff'], it.type === 'crystal' ? 26 : 14, 200);
+              fx.ring(it.x, sy, css, 55);
+              if (combo % 5 === 0) {
+                pts += 2;
+                fx.text(pot.x, sy - 80, `Serie ×${combo}! +2`, '#ffd84d', 28);
+                fx.ring(pot.x, sy, '#ffd84d', 120, 0.6, 6);
+                api.hitStop(0.06);
+              }
               score += pts;
-              sled.squash = 1;
-              fx.burst(it.x, it.y, it.type === 'star' ? ['#ffd84d', '#fff3b0'] : [it.color, '#ffd84d', '#fff'], 16);
-              fx.text(it.x, it.y - 30, '+' + pts, it.type === 'star' ? '#ffd84d' : '#fff');
+              fx.text(it.x, it.y - 30, '+' + pts, css);
               api.setScore(score);
             }
           }
+          // verpasste Sterne brechen die Serie
+          for (const it of items) {
+            if (!it.dead && !it.missed && it.type !== 'poison' && it.y > sy + 30) { it.missed = true; combo = 0; }
+          }
         }
         items = items.filter((i) => !i.dead && i.y < H + 50);
+        pot.lean = (pot.x - prev) / Math.max(dt, 0.001);
       },
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        nightSky(ctx, W, H);
-        moon(ctx, W * 0.8, H * 0.14, 26);
-        ctx.fillStyle = '#e8f1ff';
-        ctx.beginPath();
-        ctx.moveTo(0, H - 40);
-        ctx.quadraticCurveTo(W * 0.5, H - 65, W, H - 40);
-        ctx.lineTo(W, H); ctx.lineTo(0, H);
-        ctx.fill();
-        snow.draw(ctx);
+        magicSky(ctx, W, H);
+        sky.draw(ctx, t);
+        moon(ctx, W * 0.8, H * 0.13, 24);
+        castleSilhouette(ctx, W, H - 30, '#1a0d38');
+        ctx.fillStyle = '#0d0620';
+        ctx.fillRect(0, H - 34, W, 40);
+        motes.draw(ctx);
         for (const it of items) {
-          if (it.type === 'coal') drawCoal(ctx, it.x, it.y, 28, it.rot);
-          else if (it.type === 'star') drawStar(ctx, it.x, it.y, 18, it.rot);
-          else drawPresent(ctx, it.x, it.y, 34, it.color, '#ffd84d', it.rot);
+          if (it.type === 'poison') drawPoison(ctx, it.x, it.y, 22, it.rot * 0.4);
+          else if (it.type === 'crystal') {
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            glow(ctx, it.x, it.y, 40, [199, 125, 255], 0.6);
+            ctx.restore();
+            drawCrystal(ctx, it.x, it.y, 18, Math.sin(it.rot) * 0.3);
+          } else {
+            const c = STAR_COLORS[it.ci];
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            glow(ctx, it.x, it.y, 30, c, 0.7);
+            ctx.restore();
+            drawStar(ctx, it.x, it.y, 13, it.rot, `rgb(${c.join(',')})`);
+          }
         }
-        drawSled(ctx, sled.x, H - 90, 110, sled.squash);
+        const tilt = Math.max(-0.15, Math.min(0.15, (pot.lean || 0) / 4000));
+        ctx.save();
+        ctx.translate(pot.x, H - 95);
+        ctx.rotate(tilt);
+        drawCauldron(ctx, 0, 0, 110, pot.liquid.map(Math.round), t, pot.squash);
+        ctx.restore();
         fx.draw(ctx);
+        vignette(ctx, W, H, 0.5);
+        flash(ctx, W, H, '#3ddc84', red * 0.35);
         ctx.restore();
       },
     };

@@ -29,10 +29,12 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
 
     let finished = false;
     let endTimer;
+    let freeze = 0; // Hit-Stop: Spiel friert kurz ein, wirkt wuchtiger
     const api = {
       w, h,
       setScore,
       setHud,
+      hitStop(sec) { freeze = Math.max(freeze, sec); },
       end(final) {
         if (finished) return;
         finished = true;
@@ -62,6 +64,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
     window.addEventListener('keydown', key);
 
     let raf;
@@ -69,7 +72,8 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
     const loop = (now) => {
       const dt = Math.min(0.033, (now - last) / 1000);
       last = now;
-      inst.update(dt);
+      if (freeze > 0) freeze -= dt;
+      else inst.update(dt);
       inst.draw(ctx);
       raf = requestAnimationFrame(loop);
     };
@@ -83,6 +87,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
     };
   }, [game]);
 
@@ -93,7 +98,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       <canvas ref={canvasRef} className="game-canvas" />
       <div className="hud">
         <div className={'hud-score' + (reached ? ' reached' : '')}>
-          {score}
+          <span key={score} className="hud-num">{score}</span>
           {target != null && <span className="hud-target"> / {target}</span>}
         </div>
         <div className="hud-extra">{hud}</div>

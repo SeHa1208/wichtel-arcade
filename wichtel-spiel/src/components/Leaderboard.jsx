@@ -28,7 +28,7 @@ export default function Leaderboard({ me, onBack }) {
   const podium = total.slice(0, 3);
 
   return (
-    <div className="screen">
+    <div className="screen screen-in">
       <div className="board-head">
         <button className="btn ghost small" onClick={onBack}>← Zurück</button>
         <h2>🏆 Bestenliste</h2>
@@ -77,7 +77,7 @@ export default function Leaderboard({ me, onBack }) {
       )}
 
       {data && view !== 'total' && (
-        <ol className="rank-list">
+        <ol className="rank-list" key={view}>
           {(data.perGame[view] || []).map((p, i) => (
             <li key={p.key} className={p.key === meKey ? 'me' : ''} style={{ animationDelay: `${i * 0.05}s` }}>
               <span className="rank">{MEDALS[i] || `${i + 1}.`}</span>

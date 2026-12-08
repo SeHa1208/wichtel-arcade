@@ -1,6 +1,6 @@
-# 🎄 Wichtel-Arcade
+﻿# ✦ Arcanum – Die Zauberprüfungen
 
-Handy-Minispiele fürs Wichteln, mit Story-Modus (Codewort fürs Geschenk) und Arcade-Bestenliste.
+Magische Handy-Minispiele fürs Wichteln: Story-Modus (6 Prüfungen brechen das Siegel und verraten das Codewort) und Arcade mit Bestenliste.
 
 - **Arcade**: `https://<user>.github.io/<repo>/` – für alle
 - **Story**: `https://<user>.github.io/<repo>/#story` – nur für die beschenkte Person
@@ -12,7 +12,7 @@ Handy-Minispiele fürs Wichteln, mit Story-Modus (Codewort fürs Geschenk) und A
 2. **GitHub**: Repo pushen, dann unter *Settings → Secrets and variables → Actions* anlegen:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_CODEWORD`, z. B. `SCH|NEE|FLO|CKE` (4 Teile, einer pro Spiel)
+   - `VITE_CODEWORD`, z. B. `AB|RA|KA|DA|BR|A` (6 Teile, einer pro Prüfung)
    - `VITE_RECIPIENT`, z. B. `Alex` (optional)
 3. *Settings → Pages → Source: GitHub Actions*. Danach baut jeder Push auf `main` die Seite neu.
 
