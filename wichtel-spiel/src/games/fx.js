@@ -6,18 +6,135 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const easeOutBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
 
-/** Weicher Lichtschein. color = [r,g,b] */
+// ------------------------------------------------------------
+// Qualität & Performance
+// ------------------------------------------------------------
+
+/**
+ * Globale Qualitätsstufe. GameCanvas senkt sie automatisch, wenn das Gerät
+ * die Bildrate nicht schafft (2 = hoch, 1 = mittel, 0 = sparsam).
+ */
+export const quality = {
+  level: 2,
+  particles: 1, // Faktor für Partikelmengen
+  dpr: 2, // maximale Pixeldichte des Canvas
+};
+const LEVELS = [
+  { particles: 0.35, dpr: 1 },
+  { particles: 0.65, dpr: 1.5 },
+  { particles: 1, dpr: 2 },
+];
+export function setQuality(level) {
+  quality.level = Math.max(0, Math.min(2, level));
+  Object.assign(quality, LEVELS[quality.level]);
+}
+
+const hasDOM = typeof document !== 'undefined';
+function makeCanvas(w, h) {
+  const c = hasDOM ? document.createElement('canvas') : { width: 0, height: 0, getContext: () => null };
+  c.width = Math.max(1, Math.ceil(w));
+  c.height = Math.max(1, Math.ceil(h));
+  return c;
+}
+
+/** Kleiner Cache mit Obergrenze */
+function cache(limit = 256) {
+  const m = new Map();
+  return (key, make) => {
+    let v = m.get(key);
+    if (!v) {
+      if (m.size >= limit) m.delete(m.keys().next().value);
+      v = make();
+      m.set(key, v);
+    }
+    return v;
+  };
+}
+
+const glowCache = cache();
+const haloCache = cache();
+const coreCache = cache();
+const vignetteCache = cache(8);
+
+/** Vorgezeichnete, eingefärbte Sprites (64x64): einmal erzeugen, danach nur noch kopieren. */
+function tinted(color, drawMask) {
+  const c = makeCanvas(64, 64);
+  const g = c.getContext('2d');
+  if (!g) return c;
+  drawMask(g);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = color;
+  g.fillRect(0, 0, 64, 64);
+  return c;
+}
+const haloSprite = (color) => haloCache(color, () => tinted(color, (g) => {
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+}));
+const coreSprite = (color) => coreCache(color, () => tinted(color, (g) => {
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(32, 32, 30, 0, TAU);
+  g.fill();
+}));
+
+/** Weicher Lichtschein. color = [r,g,b] – als gecachtes Sprite statt Gradient pro Frame */
 export function glow(ctx, x, y, r, color, alpha = 1) {
   if (r <= 0 || alpha <= 0) return;
-  const [cr, cg, cb] = color;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha})`);
-  g.addColorStop(0.4, `rgba(${cr},${cg},${cb},${alpha * 0.35})`);
-  g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
+  const key = color.join(',');
+  const sprite = glowCache(key, () => {
+    const c = makeCanvas(128, 128);
+    const g = c.getContext('2d');
+    if (!g) return c;
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${key},1)`);
+    gr.addColorStop(0.4, `rgba(${key},0.35)`);
+    gr.addColorStop(1, `rgba(${key},0)`);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    return c;
+  });
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * Math.min(1, alpha);
+  ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = prev;
+}
+
+/** Leuchtender Punkt (Halo + Kern) aus gecachten Sprites */
+export function dot(ctx, x, y, r, color, alpha = 1, halo = 2.6, haloAlpha = 0.3) {
+  if (halo > 0) {
+    const R = r * halo;
+    ctx.globalAlpha = alpha * haloAlpha;
+    ctx.drawImage(haloSprite(color), x - R, y - R, R * 2, R * 2);
+  }
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(coreSprite(color), x - r, y - r, r * 2, r * 2);
+}
+
+/**
+ * Statische Ebene einmal vorzeichnen (z. B. Himmel, Wald, Schloss).
+ * Wird beim Start und bei Größenänderung neu erzeugt, danach nur noch kopiert.
+ */
+export function makeLayer(w, h, draw) {
+  const d = quality.dpr;
+  const c = makeCanvas(w * d, h * d);
+  const g = c.getContext('2d');
+  if (g) {
+    g.setTransform(d, 0, 0, d, 0, 0);
+    draw(g, w, h);
+  }
+  return c;
+}
+
+/** Entfernt tote Elemente ohne neues Array (vermeidet Speicherbereinigungs-Ruckler) */
+export function compact(arr, keep) {
+  let j = 0;
+  for (let i = 0; i < arr.length; i++) if (keep(arr[i])) arr[j++] = arr[i];
+  arr.length = j;
+  return arr;
 }
 
 /** Aufsteigende, funkelnde Lichtpunkte */
@@ -47,23 +164,17 @@ export class MoteField {
       p.y += p.vy * dt;
       p.ph += dt * 2;
       p.x += Math.sin(p.ph * 0.6) * 10 * dt;
-      if (p.y < -5) Object.assign(p, this.make(false));
+      if (p.y < -5) { p.y = this.h + 5; p.x = Math.random() * this.w; }
     }
   }
   draw(ctx) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (const p of this.m) {
-      const a = 0.35 + 0.35 * Math.sin(p.ph * 1.7);
-      ctx.globalAlpha = a * 0.35;
-      ctx.fillStyle = p.c;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 3, 0, TAU);
-      ctx.fill();
-      ctx.globalAlpha = a;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, TAU);
-      ctx.fill();
+    // bei niedriger Qualität nur einen Teil zeichnen
+    const n = Math.ceil(this.m.length * (quality.level === 0 ? 0.5 : 1));
+    for (let i = 0; i < n; i++) {
+      const p = this.m[i];
+      dot(ctx, p.x, p.y, p.r, p.c, 0.35 + 0.35 * Math.sin(p.ph * 1.7), 3, 0.35);
     }
     ctx.restore();
   }
@@ -91,26 +202,43 @@ export class StarSky {
   }
 }
 
+const MAX_PARTICLES = 700;
+
 export class Particles {
   constructor() {
     this.p = [];
+    this.pool = []; // wiederverwendbare Partikel-Objekte
     this.t = [];
     this.rings = [];
   }
+  _spawn() {
+    if (this.p.length >= MAX_PARTICLES * quality.particles) return null;
+    const o = this.pool.pop() || {};
+    this.p.push(o);
+    return o;
+  }
   burst(x, y, colors, n = 14, speed = 220, { gravity = 300, glow: glowy = true, life = 0.7, size = 3 } = {}) {
-    for (let i = 0; i < n; i++) {
+    const count = Math.max(1, Math.round(n * quality.particles));
+    for (let i = 0; i < count; i++) {
+      const o = this._spawn();
+      if (!o) return;
       const a = Math.random() * TAU;
       const s = speed * rand(0.3, 1);
-      this.p.push({
-        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.2,
-        life: life * rand(0.6, 1.2), max: life, r: size * rand(0.5, 1.3), g: gravity, glow: glowy,
-        c: Array.isArray(colors) ? colors[i % colors.length] : colors,
-      });
+      o.x = x; o.y = y;
+      o.vx = Math.cos(a) * s; o.vy = Math.sin(a) * s - speed * 0.2;
+      o.life = life * rand(0.6, 1.2); o.max = life;
+      o.r = size * rand(0.5, 1.3); o.g = gravity; o.glow = glowy;
+      o.c = Array.isArray(colors) ? colors[i % colors.length] : colors;
     }
   }
   /** einzelnes Leuchtspur-Partikel */
   trail(x, y, color, { vx = 0, vy = 0, life = 0.5, size = 2.5, gravity = -20 } = {}) {
-    this.p.push({ x, y, vx: vx + rand(-15, 15), vy: vy + rand(-15, 15), life, max: life, r: size, g: gravity, glow: true, c: color });
+    if (quality.particles < 1 && Math.random() > quality.particles) return;
+    const o = this._spawn();
+    if (!o) return;
+    o.x = x; o.y = y;
+    o.vx = vx + rand(-15, 15); o.vy = vy + rand(-15, 15);
+    o.life = life; o.max = life; o.r = size; o.g = gravity; o.glow = true; o.c = color;
   }
   /** Schockwelle */
   ring(x, y, color = '#ffe9a8', maxR = 60, life = 0.45, width = 4) {
@@ -120,39 +248,37 @@ export class Particles {
     this.t.push({ x, y, str, color, size, life: 1, age: 0 });
   }
   update(dt) {
-    for (const p of this.p) {
+    const ps = this.p;
+    let j = 0;
+    const drag = 1 - dt * 1.5;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += p.g * dt;
-      p.vx *= 1 - dt * 1.5;
+      p.vx *= drag;
       p.life -= dt;
+      if (p.life > 0) ps[j++] = p;
+      else this.pool.push(p);
     }
-    this.p = this.p.filter((p) => p.life > 0);
+    ps.length = j;
     for (const r of this.rings) r.life -= dt;
-    this.rings = this.rings.filter((r) => r.life > 0);
+    compact(this.rings, (r) => r.life > 0);
     for (const t of this.t) {
       t.age += dt;
       t.y -= 45 * dt;
       t.life -= dt * 0.9;
     }
-    this.t = this.t.filter((t) => t.life > 0);
+    compact(this.t, (t) => t.life > 0);
   }
   draw(ctx) {
     ctx.save();
+    let mode = '';
     for (const p of this.p) {
       const a = Math.min(1, (p.life / p.max) * 1.6);
-      ctx.globalCompositeOperation = p.glow ? 'lighter' : 'source-over';
-      ctx.fillStyle = p.c;
-      if (p.glow) {
-        ctx.globalAlpha = a * 0.3;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.6, 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = a;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * a), 0, TAU);
-      ctx.fill();
+      const m = p.glow ? 'lighter' : 'source-over';
+      if (m !== mode) { ctx.globalCompositeOperation = m; mode = m; }
+      dot(ctx, p.x, p.y, p.r * (0.4 + 0.6 * a), p.c, a, p.glow ? 2.6 / (0.4 + 0.6 * a) : 0, 0.3);
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const r of this.rings) {
@@ -200,13 +326,23 @@ export function moon(ctx, x, y, r) {
   ctx.beginPath(); ctx.arc(x + r * 0.35, y + r * 0.3, r * 0.15, 0, TAU); ctx.fill();
 }
 
-/** Dunkler Rand */
+/** Dunkler Rand – einmal pro Größe vorgezeichnet */
 export function vignette(ctx, w, h, strength = 0.55, color = '10,0,25') {
-  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-  g.addColorStop(0, `rgba(${color},0)`);
-  g.addColorStop(1, `rgba(${color},${strength})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
+  const key = `${Math.round(w)}x${Math.round(h)}|${strength}|${color}`;
+  const layer = vignetteCache(key, () => {
+    // halbe Auflösung reicht für einen weichen Verlauf
+    const c = makeCanvas(w / 2, h / 2);
+    const g = c.getContext('2d');
+    if (!g) return c;
+    g.scale(0.5, 0.5);
+    const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+    gr.addColorStop(0, `rgba(${color},0)`);
+    gr.addColorStop(1, `rgba(${color},${strength})`);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    return c;
+  });
+  ctx.drawImage(layer, 0, 0, w, h);
 }
 
 /** Bildschirm-Blitz, z. B. rot bei Schaden */

@@ -1,4 +1,4 @@
-import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, TAU } from './fx.js';
+import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, TAU, makeLayer } from './fx.js';
 import { drawShade, drawMagicCircle } from './draw.js';
 
 // Runen als Linienzüge in 0..1-Koordinaten (ein Strich, Richtung egal)
@@ -83,6 +83,9 @@ export default {
     let stroke = [], drawing = false, runeName = null, runePts = null, runeFlash = 0, failFlash = 0, bolt = null;
     let shade = null, lastRune = null;
     const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
+    let bg;
+    const buildBg = () => { bg = makeLayer(W, H, (c, w, h) => magicSky(c, w, h, '#0b0620', '#24123f')); };
+    buildBg();
     api.setScore(0);
     api.setHud(hearts());
 
@@ -142,7 +145,7 @@ export default {
 
     return {
       debug: () => ({ rune: runePts && runePts.map(toScreen), busy: !shade || shade.dissolve > 0 }),
-      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); },
+      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); buildBg(); },
       pointer(x, y, type) {
         if (over) return;
         if (type === 'down') { drawing = true; stroke = [[x, y]]; }
@@ -198,7 +201,7 @@ export default {
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        magicSky(ctx, W, H, '#0b0620', '#24123f');
+        ctx.drawImage(bg, 0, 0, W, H);
         sky.draw(ctx, t);
         motes.draw(ctx);
         const { S, cx, cy } = box();

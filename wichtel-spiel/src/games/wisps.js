@@ -1,10 +1,28 @@
-import { MoteField, Particles, shakeOffset, glow, flash, hash, rand, clamp, TAU } from './fx.js';
+import { MoteField, Particles, shakeOffset, glow, flash, hash, rand, clamp, TAU, makeLayer, compact } from './fx.js';
 import { drawWisp, drawLantern, drawPine } from './draw.js';
 
 const DURATION = 40;
 const GOOD = [120, 255, 200];
 const BAD = [255, 70, 90];
 const CAPTURE_TIME = 0.55;
+const DARK = 'rgba(2,4,12,0.62)';
+
+// Lichtloch-Sprites (je Radius einmal erzeugt)
+const holes = new Map();
+function holeSprite(lr) {
+  let c = holes.get(lr);
+  if (!c) {
+    c = makeLayer(256, 256, (g) => {
+      const gr = g.createRadialGradient(128, 128, (128 * 0.4) / 3, 128, 128, 128);
+      gr.addColorStop(0, 'rgba(2,4,12,0)');
+      gr.addColorStop(1, DARK);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 256, 256);
+    });
+    holes.set(lr, c);
+  }
+  return c;
+}
 
 export default {
   id: 'wisps',
@@ -20,6 +38,26 @@ export default {
     const fx = new Particles();
     const light = { x: W / 2, y: H * 0.55, on: false, r: 75 };
     let wisps = [], flying = [], time = DURATION, score = 0, over = false, t = 0, shake = 0, red = 0, lastSec = DURATION, lantern = 0, fog = 0;
+    // Wald-Hintergrund einmal vorzeichnen
+    let bg;
+    const buildBg = () => {
+      bg = makeLayer(W, H, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#0a1424');
+        g.addColorStop(1, '#13263a');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        for (let layer = 0; layer < 3; layer++) {
+          const col = ['#10233a', '#0b1a2c', '#06111e'][layer];
+          const base = h * (0.55 + layer * 0.17);
+          for (let i = 0; i < 8; i++) {
+            const x = (i + hash(i + layer * 13) * 0.8) * (w / 7) - 20;
+            drawPine(c, x, base + 40, 140 + layer * 60 + hash(i * 7 + layer) * 60, col);
+          }
+        }
+      });
+    };
+    buildBg();
     api.setScore(0);
     api.setHud(`⏱ ${DURATION}s`);
 
@@ -35,7 +73,7 @@ export default {
 
     return {
       debug: () => ({ wisps: wisps.map((w) => ({ x: w.x, y: w.y, bad: w.bad })) }),
-      resize(w, h) { W = w; H = h; motes.resize(w, h); },
+      resize(w, h) { W = w; H = h; motes.resize(w, h); buildBg(); },
       pointer(x, y, type) {
         if (type === 'down') light.on = true;
         if (type === 'up') light.on = false;
@@ -103,7 +141,7 @@ export default {
             w.cap = Math.max(0, w.cap - dt * 1.2);
           }
         }
-        wisps = wisps.filter((w) => !w.dead);
+        compact(wisps, (w) => !w.dead);
         const [lx, ly] = lanternPos();
         for (const f of flying) {
           f.p += dt / 0.6;
@@ -123,20 +161,8 @@ export default {
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        // Wald
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#0a1424');
-        g.addColorStop(1, '#13263a');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
-        for (let layer = 0; layer < 3; layer++) {
-          const col = ['#10233a', '#0b1a2c', '#06111e'][layer];
-          const base = H * (0.55 + layer * 0.17);
-          for (let i = 0; i < 8; i++) {
-            const x = (i + hash(i + layer * 13) * 0.8) * (W / 7) - 20;
-            drawPine(ctx, x, base + 40, 140 + layer * 60 + hash(i * 7 + layer) * 60, col);
-          }
-        }
+        // Wald (vorgezeichnet)
+        ctx.drawImage(bg, 0, 0, W, H);
         // Nebelschwaden
         ctx.fillStyle = 'rgba(160,200,230,0.06)';
         for (let i = 0; i < 4; i++) {
@@ -146,13 +172,16 @@ export default {
           ctx.fill();
         }
         motes.draw(ctx);
-        // Dunkelheit mit Lichtloch
+        // Dunkelheit mit Lichtloch: vorgezeichnetes Loch + einfarbige Flächen drumherum
         const lr = light.on ? light.r : 30;
-        const dg = ctx.createRadialGradient(light.x, light.y, lr * 0.4, light.x, light.y, lr * 3);
-        dg.addColorStop(0, 'rgba(2,4,12,0)');
-        dg.addColorStop(1, 'rgba(2,4,12,0.62)');
-        ctx.fillStyle = dg;
-        ctx.fillRect(0, 0, W, H);
+        const R = lr * 3;
+        const hx = light.x, hy = light.y;
+        ctx.drawImage(holeSprite(lr), hx - R, hy - R, R * 2, R * 2);
+        ctx.fillStyle = DARK;
+        ctx.fillRect(0, 0, W, Math.max(0, hy - R));
+        ctx.fillRect(0, hy + R, W, Math.max(0, H - hy - R));
+        ctx.fillRect(0, hy - R, Math.max(0, hx - R), R * 2);
+        ctx.fillRect(hx + R, hy - R, Math.max(0, W - hx - R), R * 2);
         // Lichtkegel
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';

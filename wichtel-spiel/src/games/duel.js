@@ -1,4 +1,4 @@
-import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, rand, TAU } from './fx.js';
+import { MoteField, StarSky, Particles, magicSky, shakeOffset, glow, flash, vignette, rand, TAU, makeLayer, compact } from './fx.js';
 import { drawDarkMage, drawMagicCircle } from './draw.js';
 
 const DIRS = {
@@ -25,6 +25,19 @@ export default {
     let orbs = [], back = [], t = 0, score = 0, lives = 3, over = false, shake = 0, red = 0, combo = 0;
     let nextCast = 1.2, casting = 0, mageHit = 0, shieldPulse = 0, swipe = null;
     const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
+    // Himmel + Arena-Boden einmal vorzeichnen
+    let bg;
+    const buildBg = () => {
+      bg = makeLayer(W, H, (c, w, h) => {
+        magicSky(c, w, h, '#0a0418', '#2a0f3a');
+        const fg = c.createLinearGradient(0, h * 0.55, 0, h);
+        fg.addColorStop(0, 'rgba(40,20,60,0)');
+        fg.addColorStop(1, 'rgba(60,30,90,0.6)');
+        c.fillStyle = fg;
+        c.fillRect(0, h * 0.55, w, h * 0.45);
+      });
+    };
+    buildBg();
     api.setScore(0);
     api.setHud(hearts());
 
@@ -115,7 +128,7 @@ export default {
         for (const o of orbs) if (!f || o.p > f.p) f = o;
         return f && { dir: f.dir, p: f.p };
       },
-      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); },
+      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); buildBg(); },
       pointer(x, y, type) {
         if (type === 'down') swipe = { x, y, done: false };
         else if (type === 'move' && swipe && !swipe.done) {
@@ -159,7 +172,7 @@ export default {
             if (!over) hurt(x, y, 'Getroffen!');
           }
         }
-        orbs = orbs.filter((o) => !o.gone);
+        compact(orbs, (o) => !o.gone);
         const m = mage();
         for (const b of back) {
           b.p += dt / 0.35;
@@ -176,19 +189,13 @@ export default {
             fx.text(m.x + 50, m.y - 10, '+1', '#ffffff', 26);
           }
         }
-        back = back.filter((b) => !b.done);
+        compact(back, (b) => !b.done);
       },
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        magicSky(ctx, W, H, '#0a0418', '#2a0f3a');
+        ctx.drawImage(bg, 0, 0, W, H);
         sky.draw(ctx, t);
-        // Arena-Boden
-        const fg = ctx.createLinearGradient(0, H * 0.55, 0, H);
-        fg.addColorStop(0, 'rgba(40,20,60,0)');
-        fg.addColorStop(1, 'rgba(60,30,90,0.6)');
-        ctx.fillStyle = fg;
-        ctx.fillRect(0, H * 0.55, W, H * 0.45);
         motes.draw(ctx);
         const m = mage();
         ctx.save(); ctx.globalCompositeOperation = 'lighter';

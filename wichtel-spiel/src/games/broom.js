@@ -1,4 +1,8 @@
-import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, glow, flash, vignette, hash, rand, castleSilhouette, TAU } from './fx.js';
+import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, glow, flash, vignette, hash, rand, castleSilhouette, TAU, makeLayer, compact } from './fx.js';
+
+// Kachelbreiten für die mitlaufenden Kulissen (nahtlos wiederholbar)
+const CASTLE_SEG = 70, CASTLE_N = 12, CASTLE_W = CASTLE_SEG * CASTLE_N, CASTLE_H = 320, CASTLE_BASE = 230;
+const PINE_SEG = 46, PINE_N = 12, PINE_W = PINE_SEG * PINE_N, PINE_H = 150;
 import { drawBroomRider, drawBat, drawPine } from './draw.js';
 
 export default {
@@ -19,6 +23,28 @@ export default {
     let nextRing = 0.8, nextBat = 3, shake = 0, red = 0, combo = 0;
     const floor = () => H - 70;
     const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
+
+    // Vorgezeichnete Ebenen: Himmel+Mond (fest), Schloss- und Baumreihe (Kacheln)
+    let bg, castle, pines;
+    const buildLayers = () => {
+      bg = makeLayer(W, H, (c, w, h) => {
+        magicSky(c, w, h, '#0a0620', '#2e1a5e');
+        moon(c, w * 0.75, h * 0.18, 40);
+      });
+      castle = makeLayer(CASTLE_W, CASTLE_H, (c) => castleSilhouette(c, CASTLE_W, CASTLE_BASE, '#1b1040', 0));
+      pines = makeLayer(PINE_W, PINE_H, (c) => {
+        // Bäume über die Kachelränder hinaus wiederholen -> keine sichtbare Naht
+        for (let i = -1; i <= PINE_N; i++) {
+          const k = (i + PINE_N) % PINE_N;
+          drawPine(c, i * PINE_SEG, PINE_H, 90 + hash(k) * 40, '#0a0618');
+        }
+      });
+    };
+    buildLayers();
+    const tiled = (ctx, img, tileW, tileH, offset, y) => {
+      let x = -(((offset % tileW) + tileW) % tileW);
+      for (; x < W; x += tileW) ctx.drawImage(img, Math.round(x), y, tileW, tileH);
+    };
     api.setScore(0);
     api.setHud(hearts());
 
@@ -59,7 +85,7 @@ export default {
 
     return {
       debug: () => ({ y: p.y, vy: p.vy, x: p.x, rings: rings.filter((r) => !r.passed).map((r) => ({ x: r.x, y: r.y })), bats: bats.map((b) => ({ x: b.x, y: b.y })) }),
-      resize(w, h) { W = w; H = h; p.x = w * 0.28; motes.resize(w, h); sky.resize(w, h); },
+      resize(w, h) { W = w; H = h; p.x = w * 0.28; motes.resize(w, h); sky.resize(w, h); buildLayers(); },
       pointer(x, y, type) {
         if (type === 'down') hold = true;
         if (type === 'up') hold = false;
@@ -119,7 +145,7 @@ export default {
             }
           }
         }
-        rings = rings.filter((r) => r.x > -60);
+        compact(rings, (r) => r.x > -60);
 
         // Fledermäuse
         nextBat -= dt;
@@ -135,14 +161,13 @@ export default {
             hurt(b.x, b.y);
           }
         }
-        bats = bats.filter((b) => b.x > -60);
+        compact(bats, (b) => b.x > -60);
       },
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        magicSky(ctx, W, H, '#0a0620', '#2e1a5e');
+        ctx.drawImage(bg, 0, 0, W, H);
         sky.draw(ctx, t);
-        moon(ctx, W * 0.75, H * 0.18, 40);
         // Wolken
         ctx.fillStyle = 'rgba(180,160,230,0.08)';
         for (let i = 0; i < 5; i++) {
@@ -151,14 +176,9 @@ export default {
           ctx.ellipse(cx, H * (0.2 + hash(i) * 0.3), 120, 18, 0, 0, TAU);
           ctx.fill();
         }
-        castleSilhouette(ctx, W, H - 90, '#1b1040', dist * 0.15);
+        tiled(ctx, castle, CASTLE_W, CASTLE_H, dist * 0.15, H - 90 - CASTLE_BASE);
         // Baumwipfel (Boden-Grenze)
-        const off = dist * 0.9;
-        const seg = 46;
-        const first = Math.floor(off / seg) - 1;
-        for (let i = first; i * seg - off < W + seg; i++) {
-          drawPine(ctx, i * seg - off, H + 10, 90 + hash(i) * 40, '#0a0618');
-        }
+        tiled(ctx, pines, PINE_W, PINE_H, dist * 0.9, H + 10 - PINE_H);
         motes.draw(ctx);
         for (const r of rings) drawRingHalf(ctx, r, false);
         for (const b of bats) drawBat(ctx, b.x, b.y, 1.1, t);

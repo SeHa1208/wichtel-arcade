@@ -19,11 +19,18 @@ function useCanvasLoop(setup) {
     window.addEventListener('resize', resize);
     const frame = setup(() => [w, h]);
     let last = performance.now();
+    let paused = false;
     const loop = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      ctx.clearRect(0, 0, w, h);
-      frame(ctx, dt, w, h);
+      // Während ein Spiel im Vollbild läuft, ist der Hintergrund verdeckt: nicht zeichnen
+      if (document.body.classList.contains('game-open')) {
+        if (!paused) { ctx.clearRect(0, 0, w, h); paused = true; }
+      } else {
+        paused = false;
+        ctx.clearRect(0, 0, w, h);
+        frame(ctx, dt, w, h);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

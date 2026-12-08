@@ -1,4 +1,4 @@
-import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, castleSilhouette, glow, flash, vignette, rand } from './fx.js';
+import { MoteField, StarSky, Particles, magicSky, moon, shakeOffset, castleSilhouette, glow, flash, vignette, rand, makeLayer, compact } from './fx.js';
 import { drawStar, drawCrystal, drawPoison, drawCauldron } from './draw.js';
 
 const STAR_COLORS = [[255, 216, 77], [255, 160, 220], [140, 220, 255]];
@@ -19,6 +19,17 @@ export default {
     const pot = { x: W / 2, tx: W / 2, squash: 0, liquid: [120, 220, 255], target: [120, 220, 255] };
     let items = [], t = 0, spawn = 0.6, score = 0, lives = 3, over = false, shake = 0, red = 0, combo = 0;
     const hearts = () => '💜'.repeat(lives) + '🖤'.repeat(3 - lives);
+    // statischer Hintergrund (Himmel, Schloss, Boden) – einmal vorgezeichnet
+    let bg;
+    const buildBg = () => {
+      bg = makeLayer(W, H, (c, w, h) => {
+        magicSky(c, w, h);
+        castleSilhouette(c, w, h - 30, '#1a0d38');
+        c.fillStyle = '#0d0620';
+        c.fillRect(0, h - 34, w, 40);
+      });
+    };
+    buildBg();
     api.setScore(0);
     api.setHud(hearts());
 
@@ -37,7 +48,7 @@ export default {
     }
 
     return {
-      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); },
+      resize(w, h) { W = w; H = h; motes.resize(w, h); sky.resize(w, h); buildBg(); },
       pointer(x) { pot.tx = Math.max(55, Math.min(W - 55, x)); },
       update(dt) {
         t += dt;
@@ -105,18 +116,15 @@ export default {
             if (!it.dead && !it.missed && it.type !== 'poison' && it.y > sy + 30) { it.missed = true; combo = 0; }
           }
         }
-        items = items.filter((i) => !i.dead && i.y < H + 50);
+        compact(items, (i) => !i.dead && i.y < H + 50);
         pot.lean = (pot.x - prev) / Math.max(dt, 0.001);
       },
       draw(ctx) {
         ctx.save();
         shakeOffset(ctx, shake * 40);
-        magicSky(ctx, W, H);
+        ctx.drawImage(bg, 0, 0, W, H);
         sky.draw(ctx, t);
         moon(ctx, W * 0.8, H * 0.13, 24);
-        castleSilhouette(ctx, W, H - 30, '#1a0d38');
-        ctx.fillStyle = '#0d0620';
-        ctx.fillRect(0, H - 34, W, 40);
         motes.draw(ctx);
         for (const it of items) {
           if (it.type === 'poison') drawPoison(ctx, it.x, it.y, 22, it.rot * 0.4);

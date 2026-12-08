@@ -350,6 +350,15 @@ main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding
   pointer-events: auto; width: 40px; height: 40px; border-radius: 50%;
   border: 1px solid var(--card-border); background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 1.1rem; cursor: pointer;
 }
+/* Während eines Spiels: verdeckte Seite nicht weiter rendern/animieren */
+body.game-open .app { visibility: hidden; }
+body.game-open .app * { animation-play-state: paused !important; }
+
+.fps-meter {
+  position: absolute; left: 12px; bottom: max(10px, env(safe-area-inset-bottom)); pointer-events: none;
+  font: 600 12px/1 ui-monospace, monospace; color: #9fffd0; background: rgba(0, 0, 0, 0.5);
+  padding: 4px 7px; border-radius: 6px;
+}
 .game-over-flash {
   position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
   font-size: 3.6rem; font-weight: 700; color: var(--gold-bright); font-family: var(--head);

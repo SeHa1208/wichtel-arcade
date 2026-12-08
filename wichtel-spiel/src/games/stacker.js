@@ -1,4 +1,4 @@
-import { MoteField, Particles, shakeOffset, vignette, hash, glow } from './fx.js';
+import { MoteField, Particles, shakeOffset, vignette, hash, glow, makeLayer, compact } from './fx.js';
 import { drawBook, drawCandle, drawStar } from './draw.js';
 
 const BH = 30; // Buchhöhe
@@ -20,6 +20,26 @@ export default {
     const stack = [{ x: W / 2, w: baseW, c: COLORS[0], pop: 0 }];
     let cur = null, dir = 1, speed = 170, cam = 0, camT = 0, debris = [], score = 0, over = false, t = 0, shake = 0, combo = 0;
     const candles = Array.from({ length: 10 }, (_, i) => ({ x: hash(i) * W, y: hash(i + 20) * 1600, h: 30 + hash(i + 40) * 30, seed: i * 1.7 }));
+    // Bücherregal-Kachel (4 Regalbretter) einmal vorzeichnen, danach nur noch kopieren
+    const TILE = 480;
+    let shelves;
+    const buildShelves = () => {
+      shelves = makeLayer(W, TILE, (c, w) => {
+        for (let row = 0; row < 4; row++) {
+          const y = row * 120;
+          c.fillStyle = 'rgba(20,10,8,0.55)';
+          c.fillRect(0, y + 100, w, 10);
+          for (let x = 0, i = 0; x < w; i++) {
+            const bw = 10 + hash(i + row * 31) * 14;
+            const bh = 55 + hash(i * 3 + 1 + row * 7) * 40;
+            c.fillStyle = `rgba(${60 + hash(i) * 80},${30 + hash(i + 2) * 40},${40 + hash(i + 5) * 60},0.18)`;
+            c.fillRect(x, y + 100 - bh, bw - 2, bh);
+            x += bw;
+          }
+        }
+      });
+    };
+    buildShelves();
     api.setScore(0);
     api.setHud('');
 
@@ -79,7 +99,7 @@ export default {
     }
 
     return {
-      resize(w, h) { W = w; H = h; ground = h - 60; motes.resize(w, h); },
+      resize(w, h) { W = w; H = h; ground = h - 60; motes.resize(w, h); buildShelves(); },
       pointer(x, y, type) { if (type === 'down') drop(); },
       update(dt) {
         t += dt;
@@ -94,7 +114,7 @@ export default {
           d.x += d.vx * dt;
           d.rot += d.vr * dt;
         }
-        debris = debris.filter((d) => d.y > -H - cam);
+        compact(debris, (d) => d.y > -H - cam);
         if (cur && !over) {
           cur.x += dir * speed * dt;
           if (cur.x + cur.w / 2 > W + 20) { cur.x = W + 20 - cur.w / 2; dir = -1; }
@@ -112,19 +132,9 @@ export default {
         g.addColorStop(1, '#3a2418');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
-        // Regale im Hintergrund (Parallaxe)
-        const off = (cam * 0.4) % 120;
-        for (let y = -120 + off; y < H; y += 120) {
-          ctx.fillStyle = 'rgba(20,10,8,0.55)';
-          ctx.fillRect(0, y + 100, W, 10);
-          for (let x = 0, i = 0; x < W; i++) {
-            const bw = 10 + hash(i + Math.floor((y - off) / 120) * 31) * 14;
-            const bh = 55 + hash(i * 3 + 1) * 40;
-            ctx.fillStyle = `rgba(${60 + hash(i) * 80},${30 + hash(i + 2) * 40},${40 + hash(i + 5) * 60},0.18)`;
-            ctx.fillRect(x, y + 100 - bh, bw - 2, bh);
-            x += bw;
-          }
-        }
+        // Regale im Hintergrund (Parallaxe, vorgezeichnete Kachel)
+        const off = Math.round((cam * 0.4) % TILE);
+        for (let y = -TILE + off; y < H; y += TILE) ctx.drawImage(shelves, 0, y, W, TILE);
         // schwebende Kerzen
         for (const c of candles) {
           const cy = ((c.y + cam * 0.6) % 1600) - 200 + Math.sin(t + c.seed) * 6;
