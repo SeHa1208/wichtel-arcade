@@ -25,20 +25,65 @@ function infinityPts() {
   });
 }
 
-const RUNES = {
+function heartPts(n = 40) {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = Math.PI + (i / n) * TAU; // Start/Ende unten an der Spitze
+    const x = 16 * Math.sin(a) ** 3;
+    const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+    return [0.5 + x / 36, 0.46 - y / 36];
+  });
+}
+// glatte Kurve durch Stützpunkte (Catmull-Rom), damit lustige Formen rund aussehen
+function smooth(pts, steps = 6) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+export const RUNES = {
+  // leicht
   Haken: [[0.15, 0.5], [0.4, 0.78], [0.88, 0.2]],
   Blitz: [[0.32, 0.06], [0.66, 0.42], [0.36, 0.56], [0.7, 0.94]],
   Dreieck: [[0.5, 0.08], [0.92, 0.86], [0.08, 0.86], [0.5, 0.08]],
   Welle: [[0.05, 0.28], [0.28, 0.78], [0.5, 0.32], [0.72, 0.78], [0.95, 0.28]],
+  Zett: [[0.15, 0.18], [0.85, 0.18], [0.15, 0.82], [0.85, 0.82]],
+  // mittel
   Kreis: circlePts(),
   Raute: [[0.5, 0.05], [0.88, 0.5], [0.5, 0.95], [0.12, 0.5], [0.5, 0.05]],
-  Zett: [[0.15, 0.18], [0.85, 0.18], [0.15, 0.82], [0.85, 0.82]],
+  Treppe: [[0.1, 0.9], [0.1, 0.7], [0.3, 0.7], [0.3, 0.5], [0.5, 0.5], [0.5, 0.3], [0.7, 0.3], [0.7, 0.1], [0.9, 0.1]],
+  Krone: [[0.1, 0.85], [0.1, 0.3], [0.3, 0.6], [0.5, 0.18], [0.7, 0.6], [0.9, 0.3], [0.9, 0.85], [0.1, 0.85]],
+  Herz: heartPts(),
+  Schnurrbart: smooth([[0.14, 0.3], [0.05, 0.45], [0.16, 0.6], [0.32, 0.6], [0.5, 0.45], [0.68, 0.6], [0.84, 0.6], [0.95, 0.45], [0.86, 0.3]]),
+  // schwer
   Stern: starPts(),
   Spirale: spiralPts(),
   Schleife: infinityPts(),
+  'Haus vom Nikolaus': [[0.2, 0.92], [0.8, 0.92], [0.2, 0.45], [0.5, 0.08], [0.8, 0.45], [0.2, 0.92], [0.2, 0.45], [0.8, 0.45], [0.8, 0.92]],
+  Brezel: smooth([[0.28, 0.92], [0.36, 0.6], [0.58, 0.3], [0.78, 0.22], [0.9, 0.4], [0.74, 0.6], [0.5, 0.64], [0.26, 0.6], [0.1, 0.4], [0.22, 0.22], [0.42, 0.3], [0.64, 0.6], [0.72, 0.92]]),
+  Fisch: smooth([[0.92, 0.25], [0.62, 0.6], [0.4, 0.72], [0.18, 0.62], [0.08, 0.5], [0.18, 0.38], [0.4, 0.28], [0.62, 0.4], [0.92, 0.75]]),
+  Gespenst: [[0.2, 0.9], [0.2, 0.42], [0.32, 0.17], [0.5, 0.1], [0.68, 0.17], [0.8, 0.42], [0.8, 0.9], [0.7, 0.8], [0.6, 0.9], [0.5, 0.8], [0.4, 0.9], [0.3, 0.8], [0.2, 0.9]],
+  Würstchen: smooth([[0.12, 0.62], [0.2, 0.42], [0.42, 0.34], [0.68, 0.36], [0.86, 0.48], [0.9, 0.62], [0.78, 0.7], [0.58, 0.58], [0.4, 0.56], [0.24, 0.66], [0.12, 0.62]]),
 };
-const EASY = ['Haken', 'Blitz', 'Dreieck', 'Welle'];
+const EASY = ['Haken', 'Blitz', 'Dreieck', 'Welle', 'Zett'];
+const MEDIUM = [...EASY, 'Kreis', 'Raute', 'Treppe', 'Krone', 'Herz', 'Schnurrbart'];
 const ALL = Object.keys(RUNES);
+const FUN_TEXT = {
+  Schnurrbart: '👨 Stilvoll!',
+  'Haus vom Nikolaus': '🏠 Das-ist-das-Haus!',
+  Brezel: '🥨 Brezel-Bann!',
+  Fisch: '🐟 Blubb!',
+  Gespenst: '👻 Buh zurück!',
+  Würstchen: '🌭 Mahlzeit!',
+  Herz: '💜 Liebeszauber!',
+};
+const RUNE_EMOJI = { Schnurrbart: '👨', 'Haus vom Nikolaus': '🏠', Brezel: '🥨', Fisch: '🐟', Gespenst: '👻', Würstchen: '🌭', Herz: '💜' };
 
 function resample(pts, n) {
   const segs = [];
@@ -58,6 +103,14 @@ function resample(pts, n) {
   return out;
 }
 
+/** mittlerer Abstand zweier gleich langer Punktfolgen (Reihenfolge zählt) */
+function pathDist(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]);
+  return s / a.length;
+}
+const pathLen = (pts) => pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+
 function minDist(p, set) {
   let m = Infinity;
   for (const q of set) {
@@ -71,9 +124,9 @@ export default {
   id: 'runes',
   title: 'Runen',
   emoji: '🪄',
-  howto: 'Fahre die leuchtende Rune in einem Zug mit dem Finger nach, um das Schattenwesen zu bannen. Erreicht es den Zauberkreis, verlierst du ein Leben.',
+  howto: 'Fahre die leuchtende Rune in einem Zug und vom Startpunkt aus genau nach, um das Schattenwesen zu bannen. Erreicht es den Zauberkreis, verlierst du ein Leben. Mit der Zeit werden die Schatten schneller, die Runen kniffliger – und irgendwann verblassen sie!',
   story: 'Schattenwesen bewachen das Siegel. Zeichne die Bannrunen und vertreibe mindestens {target} von ihnen!',
-  target: 6,
+  target: 9,
 
   create(api) {
     let W = api.w, H = api.h;
@@ -101,17 +154,27 @@ export default {
     };
     const lineY = () => box().cy - box().S * 0.62;
 
+    // Schwierigkeit wächst mit jedem gebannten Schatten
+    const level = () => Math.min(score, 16);
+    const FADE_FROM = 10; // ab hier verblasst die Vorlage nach kurzer Zeit
+    let runeAge = 0, fadeHintShown = false;
+
     function nextRune() {
-      const pool = score < 3 ? EASY : ALL;
+      const pool = score < 3 ? EASY : score < 7 ? MEDIUM : ALL;
       let n;
       do { n = pool[Math.floor(Math.random() * pool.length)]; } while (n === lastRune && pool.length > 1);
       lastRune = n;
       runeName = n;
       runePts = resample(RUNES[n], 64);
       runeFlash = 1;
+      runeAge = 0;
+      if (score >= FADE_FROM && !fadeHintShown) {
+        fadeHintShown = true;
+        fx.text(W / 2, H * 0.3, 'Die Runen verblassen!', '#c9a8ff', 26);
+      }
     }
     function newShade() {
-      const dur = Math.max(4.5, 10 - score * 0.6);
+      const dur = Math.max(2.6, 8.5 - score * 0.45);
       shade = { x: W / 2, y: 40, y0: 40, p: 0, dur, dissolve: 0, face: nextFace() };
     }
     nextRune();
@@ -121,18 +184,26 @@ export default {
       if (stroke.length < 6 || !shade || shade.dissolve > 0) { stroke = []; return; }
       const { S } = box();
       const pts = runePts.map(toScreen);
-      const tol = S * 0.13;
+      // Toleranz wird mit der Zeit enger
+      const tol = S * Math.max(0.07, 0.105 - level() * 0.0022);
       const cov = pts.filter((q) => minDist(q, stroke) < tol).length / pts.length;
-      const prec = stroke.filter((q) => minDist(q, pts) < tol * 1.3).length / stroke.length;
-      const acc = Math.round(((cov + prec) / 2) * 100);
-      if (cov >= 0.75 && prec >= 0.72) {
+      const prec = stroke.filter((q) => minDist(q, pts) < tol * 1.2).length / stroke.length;
+      // Reihenfolge zählt: der Strich muss der Rune vom einen zum anderen Ende folgen
+      const rs = resample(stroke, 64);
+      const order = Math.min(pathDist(rs, pts), pathDist(rs, [...pts].reverse())) / S;
+      const orderMax = Math.max(0.075, 0.12 - level() * 0.003);
+      const lenRatio = pathLen(stroke) / pathLen(pts);
+      const orderScore = Math.max(0, 1 - order / (orderMax * 1.6));
+      const acc = Math.round(((cov + prec + orderScore) / 3) * 100);
+      if (cov >= 0.85 && prec >= 0.82 && order <= orderMax && lenRatio > 0.8 && lenRatio < 1.35) {
         score++;
         api.setScore(score);
         gold = 1;
         const { cx, cy } = box();
         bolt = { x0: cx, y0: cy, x1: shade.x, y1: shade.y, life: 0.35 };
         for (const q of stroke) if (Math.random() < 0.3) fx.trail(q[0], q[1], '#ffe9a8', { life: 0.6, size: 2.5, gravity: -60 });
-        fx.text(cx, cy - S * 0.55, acc >= 90 ? `Meisterhaft! ${acc}%` : `Gebannt! ${acc}%`, '#ffd84d', 26);
+        const fun = FUN_TEXT[runeName];
+        fx.text(cx, cy - S * 0.55, fun ? `${fun} ${acc}%` : acc >= 90 ? `Meisterhaft! ${acc}%` : `Gebannt! ${acc}%`, '#ffd84d', 26);
         api.hitStop(0.08);
         navigator.vibrate?.(40);
         shade.dissolve = 0.001;
@@ -167,6 +238,7 @@ export default {
         red = Math.max(0, red - dt * 2);
         gold = Math.max(0, gold - dt * 2);
         runeFlash = Math.max(0, runeFlash - dt * 2);
+        runeAge += dt;
         failFlash = Math.max(0, failFlash - dt * 3);
         if (bolt) { bolt.life -= dt; if (bolt.life <= 0) bolt = null; }
         if (!shade) return;
@@ -183,7 +255,7 @@ export default {
         if (over) return;
         shade.p += dt / shade.dur;
         shade.y = shade.y0 + (lineY() - shade.y0) * shade.p;
-        shade.x = W / 2 + Math.sin(t * 1.5) * W * 0.18;
+        shade.x = W / 2 + Math.sin(t * (1.5 + level() * 0.08)) * W * (0.18 + level() * 0.008);
         if (shade.p >= 1) {
           lives--;
           shake = 0.45;
@@ -222,7 +294,15 @@ export default {
         // Runen-Vorlage
         if (runePts) {
           const pts = runePts.map(toScreen);
+          // ab FADE_FROM verblasst die Vorlage – je weiter, desto schneller und stärker
+          let vis = 1;
+          if (score >= FADE_FROM) {
+            const hold = Math.max(0.9, 2.2 - (score - FADE_FROM) * 0.15);
+            const minVis = Math.max(0.06, 0.25 - (score - FADE_FROM) * 0.03);
+            vis = runeAge < hold ? 1 : Math.max(minVis, 1 - (runeAge - hold) / 0.6);
+          }
           ctx.save();
+          ctx.globalAlpha = vis;
           ctx.globalCompositeOperation = 'lighter';
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -238,12 +318,13 @@ export default {
           ctx.setLineDash([]);
           // Startpunkt
           const [sx, sy] = pts[0];
+          ctx.globalAlpha = 1; // Startpunkt bleibt immer sichtbar
           glow(ctx, sx, sy, 22 + Math.sin(t * 6) * 4, [255, 230, 150], 0.8);
           ctx.restore();
-          ctx.fillStyle = 'rgba(230,215,255,0.6)';
+          ctx.fillStyle = 'rgba(230,215,255,0.7)';
           ctx.font = '600 15px Fredoka, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`Rune: ${runeName}`, cx, cy + S * 0.72);
+          ctx.fillText(`Rune: ${runeName}${RUNE_EMOJI[runeName] ? ' ' + RUNE_EMOJI[runeName] : ''}`, cx, cy + S * 0.72);
         }
         // eigener Strich
         if (stroke.length > 1) {

@@ -10,7 +10,7 @@ export default {
   emoji: '✨',
   howto: 'Zieh den Kessel mit dem Finger hin und her und fang Sternschnuppen (+1) und fliegende Köpfe (+3). Gifttränke kosten ein Leben! Jede 5er-Serie gibt Bonuspunkte.',
   story: 'Für den Entsiegelungstrank brauchst du Sternenstaub. Fang mindestens {target} Punkte in deinem Kessel!',
-  target: 15,
+  target: 22,
 
   create(api) {
     let W = api.w, H = api.h;

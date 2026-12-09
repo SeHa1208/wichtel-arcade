@@ -17,13 +17,14 @@ function load(name) {
 }
 
 const faces = Array.from({ length: COUNT }, (_, i) => load('face' + String(i + 1).padStart(2, '0')));
-const mage = load('mage');
+const boss = load('boss'); // Endgegner im Zauber-Duell
+const mage = load('mage'); // Ersatz, falls boss.webp (noch) nicht da ist
 const ok = (img) => (img && img.complete && img.naturalWidth > 0 ? img : null);
 
 /** Bild des Gesichts i (oder null, solange es nicht geladen ist). */
 export const face = (i) => ok(faces[((i % COUNT) + COUNT) % COUNT]);
 /** Gesicht des dunklen Magiers. */
-export const mageFace = () => ok(mage);
+export const mageFace = () => ok(boss) || ok(mage);
 
 /** Zufällige Gesichter, möglichst ohne direkte Wiederholung. */
 export function faceDeck() {

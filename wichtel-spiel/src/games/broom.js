@@ -12,7 +12,7 @@ export default {
   emoji: '🧹',
   howto: 'Finger halten = steigen, loslassen = sinken. Flieg durch die goldenen Ringe (mittig = Perfekt +2) und weiche Fledermäusen und den Baumwipfeln aus.',
   story: 'Der nächste Teil des Siegels schwebt hoch über dem Schloss. Flieg mit dem Besen durch die Ringe und sammle mindestens {target} Punkte!',
-  target: 15,
+  target: 22,
 
   create(api) {
     let W = api.w, H = api.h;

@@ -10,7 +10,7 @@ export default {
   emoji: '📚',
   howto: 'Das Zauberbuch schwebt hin und her – tippe, um es fallen zu lassen. Was übersteht, fällt ab. Drei perfekte Würfe in Folge lassen das Buch wieder wachsen!',
   story: 'Das Codewort steht in einem Buch ganz oben im Regal. Baue einen Turm aus mindestens {target} Zauberbüchern!',
-  target: 10,
+  target: 14,
 
   create(api) {
     let W = api.w, H = api.h, ground = H - 60;

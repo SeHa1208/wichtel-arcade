@@ -31,7 +31,7 @@ export default {
   emoji: '👻',
   howto: 'Halte den Finger aufs Display – dein Zauberstab leuchtet. Halte grüne Irrlichter im Lichtkegel, bis sie gefangen sind. Rote Spukgeister nicht einfangen (−2)! 40 Sekunden.',
   story: 'Im Verbotenen Hain verstecken Irrlichter den nächsten Hinweis. Fang mindestens {target} von ihnen mit deiner Laterne!',
-  target: 12,
+  target: 16,
 
   create(api) {
     let W = api.w, H = api.h;

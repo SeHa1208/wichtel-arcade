@@ -16,7 +16,7 @@ export default {
   emoji: '⚔️',
   howto: 'Der dunkle Magier wirft Zauberkugeln mit Pfeilen. Wische in Pfeilrichtung, um die vorderste Kugel zurückzuschleudern. Falsche Richtung oder zu langsam kostet ein Leben.',
   story: 'Das letzte Siegel wird von einem dunklen Magier bewacht. Schleudere mindestens {target} seiner Zauber zurück und brich den Bann!',
-  target: 12,
+  target: 18,
 
   create(api) {
     let W = api.w, H = api.h;
