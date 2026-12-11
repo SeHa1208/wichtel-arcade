@@ -63,6 +63,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       },
     };
     const inst = game.create(api);
+    if (/[?&]debug\b/.test(location.search)) window.__game = inst; // nur für automatische Tests
 
     const onResize = () => {
       const pw = w, ph = h;
@@ -78,25 +79,69 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       if (!rect) rect = canvas.getBoundingClientRect();
       return [((e.clientX - rect.left) * w) / (rect.width || w), ((e.clientY - rect.top) * h) / (rect.height || h)];
     };
-    const down = (e) => { e.preventDefault(); rect = null; inst.pointer?.(...pos(e), 'down'); };
+    // Nur der erste Finger steuert (ein zweiter Finger würde sonst z. B. beim
+    // Besenflug "loslassen" melden oder beim Runenzeichnen den Strich zerstören).
+    let activeId = null;
+    let lastPos = [w / 2, h / 2];
+    const down = (e) => {
+      e.preventDefault();
+      if (activeId !== null) return;
+      activeId = e.pointerId;
+      // Finger bleibt "festgehalten", auch wenn er über den Rand / die Anzeige rutscht
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* egal */ }
+      rect = null;
+      lastPos = pos(e);
+      inst.pointer?.(...lastPos, 'down');
+    };
     const move = (e) => {
+      if (activeId !== null && e.pointerId !== activeId) return;
       // Zwischenpositionen nutzen (feinere Linien beim Runen-Zeichnen)
       const list = e.getCoalescedEvents?.() || [];
       if (list.length > 1) for (const ce of list) inst.pointer?.(...pos(ce), 'move');
       else inst.pointer?.(...pos(e), 'move');
+      lastPos = pos(e);
     };
-    const up = (e) => { inst.pointer?.(...pos(e), 'up'); };
+    const release = () => {
+      if (activeId === null) return;
+      activeId = null;
+      inst.pointer?.(...lastPos, 'up');
+    };
+    const up = (e) => {
+      if (e.pointerId !== activeId) return;
+      lastPos = pos(e);
+      release();
+    };
+    const isGameKey = (e) => e.code === 'Space' || e.code === 'ArrowUp';
     const key = (e) => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') {
-        e.preventDefault();
-        inst.pointer?.(w / 2, h / 2, 'down');
-      }
+      if (!isGameKey(e)) return;
+      e.preventDefault();
+      if (e.repeat) return; // gedrückt halten soll nicht mehrfach auslösen (z. B. Bücherturm)
+      inst.pointer?.(w / 2, h / 2, 'down');
     };
+    const keyUp = (e) => {
+      if (!isGameKey(e)) return;
+      e.preventDefault();
+      inst.pointer?.(w / 2, h / 2, 'up'); // sonst steigt der Besen endlos weiter
+    };
+    // App gewechselt / Bildschirm gesperrt: gedrückten Finger sicher loslassen
+    const onHide = () => { if (document.hidden) release(); };
+    // Lange gedrückt halten soll keine Textauswahl, Lupe oder Kontextmenü auslösen
+    const block = (e) => e.preventDefault();
+    const screenEl = canvas.closest('.game-screen') || canvas;
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('lostpointercapture', up);
+    canvas.addEventListener('touchstart', block, { passive: false });
+    canvas.addEventListener('touchmove', block, { passive: false });
+    screenEl.addEventListener('contextmenu', block);
+    screenEl.addEventListener('selectstart', block);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('blur', release);
     window.addEventListener('keydown', key);
+    window.addEventListener('keyup', keyUp);
+    window.getSelection?.()?.removeAllRanges();
 
     let raf;
     let last = performance.now();
@@ -150,10 +195,18 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
       window.removeEventListener('resize', onResize);
       ro?.disconnect();
       window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', keyUp);
+      window.removeEventListener('blur', release);
+      document.removeEventListener('visibilitychange', onHide);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('lostpointercapture', up);
+      canvas.removeEventListener('touchstart', block);
+      canvas.removeEventListener('touchmove', block);
+      screenEl.removeEventListener('contextmenu', block);
+      screenEl.removeEventListener('selectstart', block);
     };
   }, [game]);
 
