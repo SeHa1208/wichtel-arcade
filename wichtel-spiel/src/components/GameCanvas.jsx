@@ -17,7 +17,7 @@ const forcedQ = typeof location !== 'undefined' ? location.search.match(/[?&]q=(
  * - Seitenhintergrund pausiert, solange ein Spiel läuft
  * - Bildraten-Anzeige mit ?fps in der Adresse
  */
-export default function GameCanvas({ game, target, onEnd, onQuit }) {
+export default function GameCanvas({ game, target, story = false, onEnd, onQuit }) {
   const canvasRef = useRef(null);
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
@@ -50,7 +50,7 @@ export default function GameCanvas({ game, target, onEnd, onQuit }) {
     let endTimer;
     let freeze = 0; // Hit-Stop: Spiel friert kurz ein, wirkt wuchtiger
     const api = {
-      w, h,
+      w, h, story,
       setScore,
       setHud,
       hitStop(sec) { freeze = Math.max(freeze, sec); },

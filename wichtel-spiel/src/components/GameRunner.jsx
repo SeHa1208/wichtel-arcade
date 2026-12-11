@@ -40,7 +40,7 @@ export default function GameRunner({ game, target, storyText, stage, onFinish, o
       )}
       {phase === 'play' && (
         <div className="play-in">
-          <GameCanvas game={game} target={target} onEnd={onFinish} onQuit={onCancel} />
+          <GameCanvas game={game} target={target} story={!!stage} onEnd={onFinish} onQuit={onCancel} />
         </div>
       )}
     </div>,

@@ -5,6 +5,8 @@ const CASTLE_SEG = 70, CASTLE_N = 12, CASTLE_W = CASTLE_SEG * CASTLE_N, CASTLE_H
 const PINE_SEG = 46, PINE_N = 12, PINE_W = PINE_SEG * PINE_N, PINE_H = 150;
 import { drawBroomRider, drawBat, drawPine } from './draw.js';
 import { face, faceDeck } from './faces.js';
+// Im Story-Modus fliegt immer dieselbe Person (face19 = Index 18), im Arcade zufällig.
+const STORY_FACE = 18;
 
 export default {
   id: 'broom',
@@ -19,7 +21,7 @@ export default {
     const motes = new MoteField(25, W, H);
     const sky = new StarSky(80, W, H, 0.8);
     const fx = new Particles();
-    const p = { x: W * 0.28, y: H * 0.45, vy: 0, inv: 0, face: faceDeck()() };
+    const p = { x: W * 0.28, y: H * 0.45, vy: 0, inv: 0, face: api.story ? STORY_FACE : faceDeck()() };
     let hold = false, rings = [], bats = [], t = 0, dist = 0, speed = 230, score = 0, lives = 3, over = false;
     let nextRing = 0.8, nextBat = 3, shake = 0, red = 0, combo = 0;
     const floor = () => H - 70;
@@ -85,7 +87,7 @@ export default {
     }
 
     return {
-      debug: () => ({ y: p.y, vy: p.vy, x: p.x, rings: rings.filter((r) => !r.passed).map((r) => ({ x: r.x, y: r.y })), bats: bats.map((b) => ({ x: b.x, y: b.y })) }),
+      debug: () => ({ face: p.face, y: p.y, vy: p.vy, x: p.x, rings: rings.filter((r) => !r.passed).map((r) => ({ x: r.x, y: r.y })), bats: bats.map((b) => ({ x: b.x, y: b.y })) }),
       resize(w, h) { W = w; H = h; p.x = w * 0.28; motes.resize(w, h); sky.resize(w, h); buildLayers(); },
       pointer(x, y, type) {
         if (type === 'down') hold = true;
