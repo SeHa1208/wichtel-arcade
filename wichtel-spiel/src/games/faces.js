@@ -5,7 +5,7 @@ import { makeCanvas } from './fx.js';
 import { ASSET_BASE } from '../lib/assets.js';
 
 const BASE = ASSET_BASE + 'faces/';
-const COUNT = 20;
+const COUNT = 22;
 const canLoad = typeof Image !== 'undefined';
 
 function load(name) {
